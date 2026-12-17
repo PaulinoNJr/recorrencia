@@ -39,8 +39,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // Save before navigation so an immediate reload cannot lose the last action.
   const setState: Dispatch<SetStateAction<PrototypeState>> = useCallback(
     (action) => {
-      const next = withIndependentSubscriptions(withFakeCustomer(withFakePayments(withFakeAddresses(
+      // Initialize the identified purchase before filling address/payment defaults.
+      // The final customer pass also applies the holder to newly added default cards.
+      const identified = withFakeCustomer(
         typeof action === "function" ? action(currentState.current) : action,
+      );
+      const next = withIndependentSubscriptions(withFakeCustomer(withFakePayments(withFakeAddresses(
+        identified,
       ))));
       currentState.current = next;
       try {

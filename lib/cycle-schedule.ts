@@ -1,5 +1,15 @@
 import type { Frequency } from "@/types";
 import { addDays, dateLabel } from "./utils";
+import { FREQUENCY_DAYS } from "./frequency";
+import { validSubscriptionDelivery } from "./delivery-date";
+
+export function upcomingDeliveryDates(frequency: Frequency, start: string, from = start, skipFirst = false) {
+  if (!validSubscriptionDelivery(start, start) || !validSubscriptionDelivery(from, from)) return [];
+  const days = FREQUENCY_DAYS[frequency];
+  const elapsed = (Date.parse(`${from}T12:00:00Z`) - Date.parse(`${start}T12:00:00Z`)) / 86400000;
+  const first = Math.max(0, Math.ceil(elapsed / days)) + (skipFirst ? 1 : 0);
+  return [0, 1, 2].map((index) => addDays(start, (first + index) * days));
+}
 
 const weekdays = [
   "Domingo", "Segunda-Feira", "Terça-Feira", "Quarta-Feira",

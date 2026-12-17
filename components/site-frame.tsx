@@ -5,6 +5,7 @@ import { Check, LockKeyhole } from "lucide-react";
 import { Header, Footer } from "./shell";
 import { useStore } from "./store";
 import { CustomerGate } from "./customer-identification";
+import { PreDeliveryNotice } from "./pre-delivery-notice";
 const paymentMarks = [
   "amex",
   "master",
@@ -29,6 +30,7 @@ export function SiteFrame({ children }: { children: React.ReactNode }) {
     return (
       <>
         <Header />
+        {!path.endsWith("/proxima-entrega") && !path.startsWith("/operacao") && <PreDeliveryNotice />}
         {content}
         <Footer />
       </>

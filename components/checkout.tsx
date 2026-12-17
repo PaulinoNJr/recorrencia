@@ -26,6 +26,11 @@ import { ProductEditor, ItemList } from "./products";
 import { SubscriptionDiscovery, SubscriptionRecommendations } from "./subscription-discovery";
 import { SubscriptionFrequency } from "./subscription-frequency";
 import { SubscriptionNameField } from "./subscription-name-field";
+import { UpcomingDeliveries } from "./upcoming-deliveries";
+import { DeliveryDateSuggestion } from "./delivery-date-suggestion";
+import { DeliveryConsolidationOptions } from "./delivery-consolidation";
+import { deliveryDates, planRecurringDeliveries, recurringFreightCents } from "@/lib/recurring-deliveries";
+import { preferredDeliveryWeekday } from "@/lib/delivery-suggestion";
 import { cycleSubscriptionName, resolveSubscriptionName } from "@/lib/subscription-name";
 import { AddressChoices, PaymentChoices, DeliveryOptions } from "./choices";
 import { dateLabel, money, total, longDate } from "@/lib/utils";
@@ -36,7 +41,6 @@ import {
   subscriptionCycles,
   subscriptionDraftCycles,
   firstCycle,
-  cycleEstimate,
 } from "@/lib/subscription-cycles";
 import { Frequency } from "@/types";
 export function Checkout({ step }: { step: number }) {
@@ -64,6 +68,7 @@ export function Checkout({ step }: { step: number }) {
     };
   }, []);
   const draft = state.draft;
+  const habitualWeekday = state.customer ? preferredDeliveryWeekday(state.subscriptions, today) : null;
   const draftName = resolveSubscriptionName(draft.name, draft.items);
   const cycles = subscriptionDraftCycles(draft, today);
   const earliestCycle = firstCycle(cycles);
@@ -99,7 +104,6 @@ export function Checkout({ step }: { step: number }) {
   const hasInvalidInvoice = draft.invoice === "Sim" && !/^\d{11}$/.test(invoiceCpf.replace(/\D/g, ""));
   const fromCatalog = draft.source !== "cart" && draft.source !== "purchase";
   const fromPurchase = draft.source === "purchase";
-  const todayItems = fromPurchase ? state.purchase?.completedItems ?? [] : state.cart;
   const availableProductIds = [...new Set([
     ...(draft.discoveredProductIds ?? []),
     ...draft.items.map((item) => item.productId),
@@ -264,6 +268,10 @@ export function Checkout({ step }: { step: number }) {
         <div className={step === 0 ? "subscription-config-sections" : undefined}>
           {step === 0 && (
             <>
+              <section className="panel subscription-editing-scope" aria-labelledby="recurrence-editing-title">
+                <h2 id="recurrence-editing-title"><Repeat2 size={22} /> Sua próxima recorrência</h2>
+                <p>Os produtos, quantidades e preferências ajustados aqui valem apenas para a recorrência. Sua compra de hoje permanece intacta.</p>
+              </section>
               <SubscriptionNameField name={draft.name} items={draft.items} onChange={(name) => patch({ name })} />
               <section className="checkout-box" aria-labelledby="recurring-substitution-title">
                 <h2 id="recurring-substitution-title">1. Substituir itens indisponíveis?</h2>
@@ -429,6 +437,7 @@ export function Checkout({ step }: { step: number }) {
                       }
                       onChange={(change) => patchCycle(cycle.frequency, change)}
                     />
+                    <DeliveryDateSuggestion date={cycle.date} frequency={cycle.frequency} weekday={habitualWeekday} today={today} onAccept={(date) => patchCycle(cycle.frequency, { date })} />
                   </div>
                 ))}
                 <div className="notice">
@@ -508,17 +517,18 @@ export function Checkout({ step }: { step: number }) {
                   <p className="cycle-schedule">
                     {cycleSchedule(cycle.frequency, cycle.date)}
                   </p>
+                  <UpcomingDeliveries cycles={[cycle]} />
                   <p className="review-delivery-date">
                     <span>Primeira entrega: <strong>{dateLabel(cycle.date)}</strong></span>
                     <span className="review-delivery-period">{cycle.period}</span>
                   </p>
                   <p>
                     Valor estimado do primeiro ciclo:{" "}
-                    <strong>{money(total(cycle.items) + 9.9)}</strong>
+                    <strong>{money(total(cycle.items) + recurringFreightCents(Math.round(total(cycle.items) * 100)) / 100)}</strong>
                   </p>
                   {cycles.length > 1 && (
                     <p className="muted">
-                      Inclui entrega estimada de {money(9.9)} para este ciclo.
+                      Inclui entrega estimada de {money(recurringFreightCents(Math.round(total(cycle.items) * 100)) / 100)} para este ciclo.
                     </p>
                   )}
                   <div className="notice">
@@ -584,34 +594,19 @@ export function Checkout({ step }: { step: number }) {
           )}
         </div>
         <div className="subscription-state-summaries">
-          <section className="panel purchase-today" aria-labelledby="purchase-today-title">
-            <div className="purchase-state-label">{fromPurchase ? "Compra concluída" : "Carrinho atual"}</div>
-            <h2 id="purchase-today-title">Sua compra de hoje</h2>
-            <p>{fromPurchase ? "Os produtos e quantidades da compra concluída estão preservados." : "Os produtos e quantidades do seu carrinho estão preservados."}</p>
-            {todayItems.length ? (
-              <details className="purchase-today-items">
-                <summary>
-                  <span>Ver {todayItems.length} {todayItems.length === 1 ? "produto" : "produtos"}</span>
-                  <strong>{money(total(todayItems))}</strong>
-                </summary>
-                <ItemList items={todayItems} recurring={false} />
-              </details>
-            ) : <p>Seu carrinho de hoje está vazio.</p>}
-            <Link className="text-action" href={fromPurchase ? "/checkout/sucesso" : "/carrinho"}>
-              {fromPurchase ? "Ver compra concluída" : "Ver compra de hoje"}
-            </Link>
-          </section>
+          <PurchaseToday completed={fromPurchase} />
           <Summary
             title="Sua próxima recorrência"
             description={draftName}
             items={step > 0 ? nextCycles.flatMap((cycle) => cycle.items) : draft.items}
             date={step > 0 && hasValidDeliveryDate ? earliestCycle?.date : undefined}
-            deliveryCost={Math.max(1, step > 0 ? nextCycles.length : !hasMissingFrequency ? cycles.length : 1) * 9.9}
+            deliveryCost={(step > 0 ? nextCycles : cycles).reduce((sum, cycle) => sum + recurringFreightCents(Math.round(total(cycle.items) * 100)), 0) / 100}
             totalLabel={
               step > 0 ? "Valor estimado do próximo ciclo" :
                 !hasMissingFrequency && cycles.length > 1 ? "Estimativa dos primeiros ciclos" : undefined
             }
           >
+            {!hasMissingFrequency && !hasInvalidQuantity && <UpcomingDeliveries cycles={cycles} />}
             {draft.items.length > 0 && hasMissingFrequency && (
               <p className="frequency-required-message" role="status">
                 Escolha a frequência de cada produto selecionado ou remova o item
@@ -698,6 +693,7 @@ export function Checkout({ step }: { step: number }) {
               )
             }
           />
+          <DeliveryDateSuggestion date={editingCycle.date} frequency={editingCycle.frequency} weekday={habitualWeekday} today={today} onAccept={(date) => setEditingCycle((current) => current ? { ...current, date } : null)} />
           <div className="modal-actions">
             <Button variant="secondary" onClick={() => setEditingCycle(null)}>
               Cancelar
@@ -745,6 +741,29 @@ export function Checkout({ step }: { step: number }) {
     </main>
   );
 }
+function PurchaseToday({ completed }: { completed: boolean }) {
+  const { state } = useStore();
+  const items = completed ? state.purchase?.completedItems ?? [] : state.cart;
+  return (
+    <section className="panel purchase-today" aria-labelledby="purchase-today-title">
+      <div className="purchase-state-label">{completed ? "Compra concluída" : "Carrinho atual"}</div>
+      <h2 id="purchase-today-title">Sua compra de hoje</h2>
+      <p>{completed ? "Os produtos e quantidades da compra concluída estão preservados." : "Os produtos e quantidades do seu carrinho estão preservados. Confirmar a recorrência não finaliza esta compra."}</p>
+      {items.length ? (
+        <details className="purchase-today-items">
+          <summary>
+            <span>Ver {items.length} {items.length === 1 ? "produto" : "produtos"}</span>
+            <strong>{money(total(items))}</strong>
+          </summary>
+          <ItemList items={items} recurring={false} />
+        </details>
+      ) : <p>Seu carrinho de hoje está vazio.</p>}
+      <Link className="text-action" href={completed ? "/checkout/sucesso" : "/carrinho"}>
+        {completed ? "Ver compra concluída" : "Ver compra de hoje"}
+      </Link>
+    </section>
+  );
+}
 export function Success() {
   const { state, ready } = useStore();
   const sub = state.subscriptions.find((s) => s.id === state.lastCreated);
@@ -759,7 +778,11 @@ export function Success() {
       </main>
     );
   const created = sub.originId ? state.subscriptions.filter((subscription) => subscription.originId === sub.originId) : [sub];
-  const cycles = created.flatMap((subscription) => subscriptionCycles(subscription.items, subscription.date, subscription.period, subscription.cycleDeliveries).map((cycle) => ({ ...cycle, subscriptionId: subscription.id })));
+  const planned = planRecurringDeliveries(state.subscriptions, saoPauloToday(), undefined, undefined, state.deliveryConsolidations, state.deliveryAdjustments);
+  const cycles = created.flatMap((subscription) => subscriptionCycles(subscription.items, subscription.date, subscription.period, subscription.cycleDeliveries).map((cycle) => {
+    const next = planned.find((delivery) => delivery.subscriptionId === subscription.id && delivery.frequency === cycle.frequency);
+    return { ...cycle, items: next?.items ?? cycle.items, subscriptionId: subscription.id, date: next?.date ?? cycle.date, period: next?.period ?? cycle.period, freightCents: next?.freightCents ?? recurringFreightCents(Math.round(total(cycle.items) * 100)), sharedFreight: next?.sharedFreight };
+  }));
   return (
     <main className="container success-page">
       <div className="success-icon">
@@ -784,7 +807,7 @@ export function Success() {
             <Repeat2 />
             <span>{cycles.length > 1 ? "Total estimado dos primeiros ciclos" : "Valor estimado do ciclo"}</span>
             <strong>
-              {money(cycleEstimate(cycles))}
+              {money(cycles.reduce((sum, cycle) => sum + total(cycle.items) + cycle.freightCents / 100, 0))}
             </strong>
           </div>
           <div>
@@ -799,10 +822,11 @@ export function Success() {
               <h3>Compra recorrente #{cycle.subscriptionId} · {cycle.frequency}</h3>
               <p className="subscription-display-name">{created.find((subscription) => subscription.id === cycle.subscriptionId)?.name}</p>
               <p>Primeira entrega: <strong>{dateLabel(cycle.date)}</strong> · {cycle.period}</p>
+              <UpcomingDeliveries cycles={[cycle]} datesByFrequency={deliveryDates(planned, cycle.subscriptionId)} />
               <ItemList items={cycle.items} recurring={false} />
               <div className="summary-row"><span>Subtotal dos produtos</span><strong>{money(total(cycle.items))}</strong></div>
-              <div className="summary-row"><span>Entrega estimada</span><strong>{money(9.9)}</strong></div>
-              <div className="summary-total"><span>Valor estimado deste ciclo<b>{money(total(cycle.items) + 9.9)}</b></span></div>
+              <div className="summary-row"><span>{cycle.sharedFreight ? "Parcela do frete compartilhado" : "Entrega estimada"}</span><strong>{money(cycle.freightCents / 100)}</strong></div>
+              <div className="summary-total"><span>Valor estimado deste ciclo<b>{money(total(cycle.items) + cycle.freightCents / 100)}</b></span></div>
               <Link className="text-action" href={"/minhas-assinaturas/" + cycle.subscriptionId}>Ver detalhes desta compra recorrente <ArrowRight size={16} /></Link>
             </section>
           ))}
@@ -818,6 +842,8 @@ export function Success() {
           Continuar comprando
         </Link>
       </section>
+      <PurchaseToday completed={state.draft.source === "purchase"} />
+      <DeliveryConsolidationOptions subscriptionIds={created.map((subscription) => subscription.id)} />
     </main>
   );
 }

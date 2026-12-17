@@ -1012,6 +1012,44 @@
   position: sticky;
   top: 24px;
 }
+.delivery-date-suggestion {
+  margin-top: 20px;
+  padding: 20px;
+  border: 1px solid #c7dfce;
+  border-radius: 10px;
+  background: #f6faf7;
+}
+.delivery-date-suggestion h4 { font-size: 15px; color: var(--brand-primary); }
+.delivery-date-suggestion p { margin-top: 10px; font-size: 14px; line-height: 1.6; }
+.delivery-date-suggestion .delivery-date-suggestion-note { color: var(--text-secondary); font-size: 12px; }
+.delivery-date-suggestion-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 16px; }
+.delivery-date-suggestion-actions .btn { white-space: normal; }
+.delivery-date-suggestion-actions .text-action { min-height: 44px; }
+.subscription-editing-scope {
+  padding: 24px;
+  border-left: 3px solid var(--brand-primary);
+}
+.subscription-editing-scope h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+}
+.subscription-editing-scope h2 svg {
+  flex-shrink: 0;
+  color: var(--brand-primary);
+}
+.subscription-editing-scope p {
+  margin-top: 10px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+.success-page > .purchase-today {
+  width: 100%;
+  max-width: 660px;
+  margin: 24px auto 0;
+  text-align: left;
+}
 .subscription-state-summaries > .summary {
   position: static;
 }

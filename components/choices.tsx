@@ -215,6 +215,7 @@ export function DeliveryOptions({
   minDate,
   labelPrefix,
   cycleFrequency,
+  maxDate,
 }: {
   date: string;
   period: string;
@@ -223,12 +224,13 @@ export function DeliveryOptions({
   minDate?: string;
   labelPrefix?: string;
   cycleFrequency?: Frequency;
+  maxDate?: string;
 }) {
   const rangeId = useId();
   const scheduleId = useId();
-  const invalidDate = dateWindow
+  const invalidDate = !!maxDate && date > maxDate || (dateWindow
     ? !validFirstDelivery(date, dateWindow)
-    : minDate ? !validSubscriptionDelivery(date, minDate) : false;
+    : minDate ? !validSubscriptionDelivery(date, minDate) : false);
   return (
     <>
       <div className={cycleFrequency ? "delivery-first-row" : undefined}>
@@ -242,7 +244,7 @@ export function DeliveryOptions({
           }
           type="date"
           min={dateWindow?.min ?? minDate ?? saoPauloToday()}
-          max={dateWindow?.max}
+          max={dateWindow?.max ?? maxDate}
           value={invalidDate ? "" : date}
           aria-describedby={[dateWindow ? rangeId : "", cycleFrequency ? scheduleId : ""].filter(Boolean).join(" ") || undefined}
           aria-invalid={

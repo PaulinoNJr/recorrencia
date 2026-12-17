@@ -1,6 +1,77 @@
 import { test, expect } from "@playwright/test";
 import { initialState } from "../data/subscriptions";
 
+for (const source of ["cart", "purchase"] as const) {
+  test(`confirmar recorrência via ${source} preserva a compra original em todas as etapas`, async ({ page }, testInfo) => {
+    const seed = initialState();
+    const originalItems = [
+      { productId: "leite", quantity: 3, frequency: "Semanal" as const },
+      { productId: "abacaxi", quantity: 2, frequency: "Mensal" as const },
+    ];
+    seed.cart = source === "cart" ? originalItems : [{ productId: "feijao", quantity: 4, frequency: "Mensal" }];
+    seed.purchase = {
+      ...(source === "purchase" ? { completedItems: originalItems } : {}),
+      substitute: "Reembolso do valor", invoice: "Não", addressId: "casa", paymentId: "master",
+      date: seed.draft.date, period: "08h às 12h",
+    };
+    await page.addInitScript((state) => {
+      if (!localStorage.getItem("covabra-prototype-v1")) localStorage.setItem("covabra-prototype-v1", JSON.stringify(state));
+    }, seed);
+    await page.goto(source === "cart" ? "/carrinho" : "/checkout/sucesso");
+    await page.getByRole("button", { name: source === "cart" ? "Criar compra recorrente" : "Sim, criar compra recorrente", exact: true }).waitFor();
+    const original = await page.evaluate(() => JSON.parse(localStorage.getItem("covabra-prototype-v1")!));
+    const expectOriginalPurchase = async () => {
+      const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("covabra-prototype-v1")!));
+      expect(saved.cart).toEqual(original.cart);
+      expect(saved.purchase).toEqual(original.purchase);
+      const today = page.getByRole("region", { name: "Sua compra de hoje", exact: true });
+      await expect(today).toBeVisible();
+      if (!(await today.locator("details").evaluate((details) => (details as HTMLDetailsElement).open))) await today.locator("summary").click();
+      await expect(today).toContainText("3 unidades");
+      await expect(today).toContainText("Abacaxi pérola");
+    };
+    await page.getByRole("button", { name: source === "cart" ? "Criar compra recorrente" : "Sim, criar compra recorrente", exact: true }).click();
+    await expect(page.getByRole("region", { name: "Sua próxima recorrência", exact: true })).toContainText("Sua compra de hoje permanece intacta");
+    const milk = page.locator(".subscription-product").filter({ has: page.getByRole("checkbox", { name: "Incluir Leite integral Shefa na compra recorrente" }) });
+    if (source === "cart") {
+      await milk.getByRole("checkbox").check();
+      await milk.getByRole("button", { name: "Aumentar quantidade", exact: true }).click();
+      await milk.getByRole("button", { name: "Aumentar quantidade", exact: true }).click();
+    } else {
+      await milk.getByRole("button", { name: "Diminuir quantidade", exact: true }).click();
+    }
+    await expect(milk.locator("output")).toHaveText("2");
+    await milk.getByRole("combobox").selectOption("Mensal");
+    await page.getByRole("radio", { name: "Substituir por produto similar de valor igual ou inferior" }).check();
+    await page.getByRole("radio", { name: "Sim", exact: true }).check();
+    await expectOriginalPurchase();
+    await page.getByRole("button", { name: "Continuar para entrega" }).click();
+    await page.getByRole("button", { name: /Trabalho/ }).click();
+    await page.getByRole("button", { name: /Tarde/ }).click();
+    await expectOriginalPurchase();
+    await page.getByRole("button", { name: "Continuar para pagamento" }).click();
+    await page.getByRole("button", { name: /Visa/ }).click();
+    await expectOriginalPurchase();
+    await page.getByRole("button", { name: "Revisar compra recorrente" }).click();
+    await expect(page).toHaveURL("/assinatura/revisao");
+    await page.reload();
+    await expectOriginalPurchase();
+    await page.getByRole("checkbox", { name: /Li e concordo/ }).check();
+    await page.getByRole("button", { name: "Confirmar compra recorrente", exact: true }).click();
+    await expect(page).toHaveURL("/assinatura/sucesso");
+    await page.reload();
+    await expectOriginalPurchase();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+    await page.screenshot({ path: `test-results/${testInfo.project.name}-preserved-purchase-${source}.png`, fullPage: true });
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("covabra-prototype-v1")!));
+    const created = saved.subscriptions.find((subscription: { id: string }) => subscription.id === saved.lastCreated);
+    expect(created.items).toEqual([{ productId: "leite", quantity: 2, frequency: "Mensal" }]);
+    expect(created).toMatchObject({ addressId: "trabalho", paymentId: "visa", period: "12h às 18h", invoice: "Sim" });
+    await page.getByRole("link", { name: source === "cart" ? "Ver compra de hoje" : "Ver compra concluída", exact: true }).click();
+    await expect(page).toHaveURL(source === "cart" ? "/carrinho" : "/checkout/sucesso");
+  });
+}
+
 for (const source of ["cart", "catalog"] as const) {
   test(`compra recorrente via ${source} mantém produtos e quantidades separados do carrinho`, async ({ page }, testInfo) => {
     const seed = initialState();

@@ -24,6 +24,10 @@ import {
 import { useStore } from "./store";
 import { SubscriptionAccountNav } from "./subscription-account-nav";
 import { SubscriptionNameField } from "./subscription-name-field";
+import { UpcomingDeliveries } from "./upcoming-deliveries";
+import { DeliveryConsolidationOptions } from "./delivery-consolidation";
+import { deliveryDates, planRecurringDeliveries, recurringFreightCents } from "@/lib/recurring-deliveries";
+import { deliveryReviewHref } from "@/lib/pre-delivery";
 import { resolveSubscriptionName } from "@/lib/subscription-name";
 import { Breadcrumb } from "./shell";
 import { Badge, Button, EmptyState, Modal, PageHeading, Summary } from "./ui";
@@ -41,6 +45,8 @@ import {
 export function SubscriptionList() {
   const { state, ready, setState } = useStore();
   const [filter, setFilter] = useState("Todas");
+  const planned = planRecurringDeliveries(state.subscriptions, saoPauloToday(), undefined, undefined, state.deliveryConsolidations, state.deliveryAdjustments);
+  const nextDelivery = (id: string, frequency: SubscriptionItem["frequency"]) => planned.find((delivery) => delivery.subscriptionId === id && delivery.frequency === frequency);
   const countCycles = (subscriptions: typeof state.subscriptions) => subscriptions.reduce(
     (count, subscription) => count + subscriptionCycles(subscription.items, subscription.date, subscription.period, subscription.cycleDeliveries).length, 0,
   );
@@ -102,6 +108,7 @@ export function SubscriptionList() {
           <CalendarDays size={44} />
         </span>
       </div>
+      <DeliveryConsolidationOptions />
       <div className="tabs" role="tablist" aria-label="Filtrar compras recorrentes">
         {["Todas", "Ativas", "Pausadas", "Canceladas"].map((f) => (
           <button
@@ -147,8 +154,8 @@ export function SubscriptionList() {
               }</p>
               <h2>{s.name}</h2>
               <h3 className="subscription-cycle-frequency">{cycle.frequency}</h3>
-              <p className="subscription-cycle-count">{cycle.items.length} {cycle.items.length === 1 ? "produto" : "produtos"}</p>
-              <div className="subscription-cycle-products"><ItemList items={cycle.items} recurring={false} /></div>
+              <p className="subscription-cycle-count">{(nextDelivery(s.id, cycle.frequency)?.items ?? cycle.items).length} {(nextDelivery(s.id, cycle.frequency)?.items ?? cycle.items).length === 1 ? "produto" : "produtos"}</p>
+              <div className="subscription-cycle-products"><ItemList items={nextDelivery(s.id, cycle.frequency)?.items ?? cycle.items} recurring={false} /></div>
               {s.paymentStatus === "Recusado" && (
                 <div className="inline-alert">
                   <AlertTriangle size={15} />
@@ -164,16 +171,19 @@ export function SubscriptionList() {
                 <div>
                   <span>{s.status === "Pausada" ? "Retomada prevista" : "Próxima entrega"}</span>
                   <strong>
-                    {s.status === "Cancelada" ? "Sem entregas" : dateLabel(s.status === "Pausada" ? s.pausedUntil || cycle.date : cycle.date)}
+                    {s.status === "Cancelada" ? "Sem entregas" : dateLabel(s.status === "Pausada" ? s.pausedUntil || cycle.date : nextDelivery(s.id, cycle.frequency)?.date ?? cycle.date)}
                   </strong>
                 </div>
                 <div>
                   <span>Valor estimado</span>
                   <strong>
-                    {money(total(cycle.items) + 9.9)}
+                    {money((nextDelivery(s.id, cycle.frequency)?.totalCents ?? Math.round(total(cycle.items) * 100) + recurringFreightCents(Math.round(total(cycle.items) * 100))) / 100)}
                   </strong>
                 </div>
               </div>
+              {nextDelivery(s.id, cycle.frequency)?.consolidationId && <p className="consolidation-shared-note">{nextDelivery(s.id, cycle.frequency)?.sharedFreight ? "Entrega reunida · inclui parcela do frete compartilhado." : "Entrega ajustada · frete recalculado."}</p>}
+              {s.status === "Ativa" && <UpcomingDeliveries cycles={[cycle]} from={saoPauloToday()} datesByFrequency={deliveryDates(planned, s.id)} />}
+              {s.status === "Ativa" && nextDelivery(s.id, cycle.frequency) && <Link className="text-action pre-delivery-card-link" href={deliveryReviewHref(nextDelivery(s.id, cycle.frequency)!)}>Revisar próxima entrega</Link>}
               <Link className="card-link" href={"/minhas-assinaturas/" + s.id}>
                 Ver detalhes <ArrowRight size={17} />
               </Link>
@@ -237,8 +247,6 @@ export function SubscriptionDetail({
         />
       </main>
     );
-  const address = state.addresses.find((a) => a.id === s.addressId),
-    card = state.payments.find((p) => p.id === s.paymentId);
   const groupedCycles = subscriptionCycles(
     s.items,
     s.date,
@@ -249,6 +257,12 @@ export function SubscriptionDetail({
     ...cycle,
     date: nextCycle(cycle.items, cycle.date),
   }));
+  const planned = planRecurringDeliveries(state.subscriptions, saoPauloToday(), undefined, undefined, state.deliveryConsolidations, state.deliveryAdjustments);
+  const nextDeliveries = groupedCycles.map((cycle) => planned.find((delivery) => delivery.subscriptionId === id && delivery.frequency === cycle.frequency)).filter((delivery) => delivery !== undefined);
+  const nextDelivery = [...nextDeliveries].sort((a, b) => a.date.localeCompare(b.date))[0];
+  const address = state.addresses.find((a) => a.id === (nextDelivery?.addressId ?? s.addressId));
+  const card = state.payments.find((p) => p.id === (nextDelivery?.paymentId ?? s.paymentId));
+  const actualDate = nextDelivery?.date ?? s.date;
   const skippedDate = s.cycleDeliveries
     ? firstCycle(nextCycles).date
     : nextCycle(s.items, s.date);
@@ -354,7 +368,7 @@ export function SubscriptionDetail({
           <span>
             {s.status === "Pausada" ? "Retomada prevista" : "Próxima entrega"}
             <strong>
-              {locked ? "Sem entregas agendadas" : dateLabel(s.status === "Pausada" ? s.pausedUntil || s.date : s.date)}
+              {locked ? "Sem entregas agendadas" : dateLabel(s.status === "Pausada" ? s.pausedUntil || s.date : actualDate)}
             </strong>
           </span>
         </div>
@@ -364,9 +378,9 @@ export function SubscriptionDetail({
             Valor estimado
             <strong>
               {money(
-                s.cycleDeliveries
+                nextDeliveries.length ? nextDeliveries.reduce((sum, delivery) => sum + delivery.totalCents, 0) / 100 : s.cycleDeliveries
                   ? cycleEstimate(groupedCycles)
-                  : total(s.items) + 9.9,
+                  : total(s.items) + recurringFreightCents(Math.round(total(s.items) * 100)) / 100,
               )}
             </strong>
           </span>
@@ -383,6 +397,7 @@ export function SubscriptionDetail({
           <ChevronRight size={15} />
         </Link>
       </div>
+      <DeliveryConsolidationOptions subscriptionIds={[id]} />
       <div className="content-grid detail-layout">
         <div>
           <section className="panel section-panel">
@@ -401,11 +416,14 @@ export function SubscriptionDetail({
                 {groupedCycles.map((cycle) => (
                   <p key={cycle.frequency}>
                     <strong>{cycle.frequency}</strong> · {dateLabel(cycle.date)}{" "}
-                    · {cycle.period} · {money(total(cycle.items) + 9.9)}
+                    · {cycle.period} · {money(total(cycle.items) + recurringFreightCents(Math.round(total(cycle.items) * 100)) / 100)}
                   </p>
                 ))}
               </div>
             )}
+            {nextDelivery?.consolidationId && <p className="consolidation-shared-note">{nextDelivery.sharedFreight ? "Entrega reunida" : "Entrega ajustada"} em {dateLabel(actualDate)} · {nextDelivery.period}. {nextDelivery.sharedFreight ? "O valor inclui sua parcela do frete compartilhado." : "O frete foi recalculado para esta recorrência."}</p>}
+            {s.status === "Ativa" && <UpcomingDeliveries cycles={groupedCycles} from={saoPauloToday()} datesByFrequency={deliveryDates(planned, id)} />}
+            {nextDelivery && <Link className="btn secondary pre-delivery-card-link" href={deliveryReviewHref(nextDelivery)}>Abrir central pré-entrega</Link>}
             <div className="cycle-steps">
               {[
                 [Check, "Revisão dos produtos", -5],
@@ -424,14 +442,14 @@ export function SubscriptionDetail({
                       <I size={18} />
                     </div>
                     <strong>{String(label)}</strong>
-                    <small>{dateLabel(addDays(s.date, Number(offset)))}</small>
+                    <small>{dateLabel(addDays(actualDate, Number(offset)))}</small>
                   </div>
                 );
               })}
             </div>
             <p className="cycle-note">
               Você pode ajustar seus produtos até{" "}
-              {dateLabel(addDays(s.date, -3))}, antes da cobrança.
+              {dateLabel(addDays(actualDate, -3))}, antes da cobrança.
             </p>
           </section>
           {unavailable && !locked && (
@@ -510,7 +528,7 @@ export function SubscriptionDetail({
                 <br />
                 {address?.city} · {address?.zip}
               </p>
-              <p>{s.period}</p>
+              <p>{nextDelivery?.period ?? s.period}</p>
             </section>
             <section className="panel section-panel">
               <div className="section-title">
@@ -947,6 +965,10 @@ export function EditSubscription({ id, cycleFrequency }: { id: string; cycleFreq
     );
   const changed = JSON.stringify(items) !== JSON.stringify(selectedItems);
   const hasInvalidQuantity = items.some((item) => !Number.isInteger(item.quantity) || item.quantity < 1);
+  const preview = { ...sub, items: [...sub.items.filter((item) => item.frequency !== selectedCycle?.frequency), ...items] };
+  const previewDeliveries = planRecurringDeliveries(state.subscriptions.map((subscription) => subscription.id === id ? preview : subscription), saoPauloToday(), undefined, undefined, state.deliveryConsolidations, state.deliveryAdjustments);
+  const previewCycles = subscriptionCycles(items, sub.date, sub.period, sub.cycleDeliveries);
+  const previewFreight = previewCycles.reduce((sum, cycle) => sum + (previewDeliveries.find((delivery) => delivery.subscriptionId === id && delivery.frequency === cycle.frequency)?.freightCents ?? recurringFreightCents(Math.round(total(cycle.items) * 100))), 0);
   return (
     <main className="container">
       <Breadcrumb
@@ -966,16 +988,7 @@ export function EditSubscription({ id, cycleFrequency }: { id: string; cycleFreq
           items={items}
           description={sub.name}
           date={selectedCycle?.date}
-          deliveryCost={
-            sub.cycleDeliveries
-              ? subscriptionCycles(
-                  items,
-                  sub.date,
-                  sub.period,
-                  sub.cycleDeliveries,
-                ).length * 9.9
-              : 9.9
-          }
+          deliveryCost={previewFreight / 100}
           totalLabel={
             sub.cycleDeliveries &&
             subscriptionCycles(items, sub.date, sub.period, sub.cycleDeliveries)

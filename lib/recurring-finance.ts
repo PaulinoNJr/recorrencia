@@ -1,10 +1,7 @@
-import type { Frequency, Subscription } from "@/types";
-import { subscriptionCycles } from "./subscription-cycles";
-import { validSubscriptionDelivery } from "./delivery-date";
-import { addDays, total } from "./utils";
-import { FREQUENCY_DAYS } from "./frequency";
+import type { DeliveryAdjustment, DeliveryConsolidation, Frequency, Subscription } from "@/types";
+import { planRecurringDeliveries, RECURRING_FREIGHT_CENTS } from "./recurring-deliveries";
 
-export const ESTIMATED_FREIGHT_CENTS = 990;
+export const ESTIMATED_FREIGHT_CENTS = RECURRING_FREIGHT_CENTS;
 
 export interface EstimatedCharge {
   subscriptionId: string;
@@ -15,6 +12,8 @@ export interface EstimatedCharge {
   freightCents: number;
   totalCents: number;
   paymentPending: boolean;
+  consolidationId?: string;
+  sharedFreight?: boolean;
 }
 
 function calendarMonth(today: string, offset: number) {
@@ -32,54 +31,23 @@ function monthCosts(charges: EstimatedCharge[], month: ReturnType<typeof calenda
   const deliveries = charges.filter((charge) => charge.date >= month.start && charge.date < month.end);
   const productsCents = deliveries.reduce((sum, charge) => sum + charge.productsCents, 0);
   const freightCents = deliveries.reduce((sum, charge) => sum + charge.freightCents, 0);
-  return { ...month, count: deliveries.length, firstDate: deliveries.map((charge) => charge.date).sort()[0], productsCents, freightCents, totalCents: productsCents + freightCents };
+  const count = new Set(deliveries.map((charge) => charge.consolidationId ? `${charge.consolidationId}:${charge.date}` : `${charge.subscriptionId}:${charge.frequency}:${charge.date}`)).size;
+  return { ...month, count, firstDate: deliveries.map((charge) => charge.date).sort()[0], productsCents, freightCents, totalCents: productsCents + freightCents };
 }
 
-export function projectRecurringCosts(subscriptions: Subscription[], today: string) {
+export function projectRecurringCosts(subscriptions: Subscription[], today: string, consolidations: DeliveryConsolidation[] = [], adjustments: DeliveryAdjustment[] = []) {
   const calendar = [0, 1, 2].map((offset) => calendarMonth(today, offset));
   const monthStart = calendar[0].start;
   const monthEnd = calendar[0].end;
   const horizonEnd = calendar[2].end;
-  const charges: EstimatedCharge[] = [];
+  const charges: EstimatedCharge[] = planRecurringDeliveries(subscriptions, today, monthStart, horizonEnd, consolidations, adjustments);
+  const upcoming = planRecurringDeliveries(subscriptions, today, today, undefined, consolidations, adjustments);
   const rows = subscriptions.map((subscription) => {
-    const subscriptionCharges: EstimatedCharge[] = [];
-    const nextDates: string[] = [];
-    if (subscription.status === "Ativa") {
-      for (const cycle of subscriptionCycles(subscription.items, subscription.date, subscription.period, subscription.cycleDeliveries)) {
-        if (!validSubscriptionDelivery(cycle.date, cycle.date)) continue;
-        const days = FREQUENCY_DAYS[cycle.frequency];
-        const firstOccurrence = (from: string) => {
-          const elapsed = (Date.parse(from + "T12:00:00Z") - Date.parse(cycle.date + "T12:00:00Z")) / 86400000;
-          return addDays(cycle.date, Math.max(0, Math.ceil(elapsed / days)) * days);
-        };
-        const firstDate = firstOccurrence(monthStart);
-        const nextDate = firstOccurrence(today);
-        const validItems = cycle.items.filter((item) => Number.isInteger(item.quantity) && item.quantity > 0);
-        if (!validItems.length) continue;
-        // A one-off skip applies only to the next occurrence, not every future cycle.
-        nextDates.push(validItems.every((item) => item.skipOnce) ? addDays(nextDate, days) : nextDate);
-        for (let date = firstDate; date < horizonEnd; date = addDays(date, days)) {
-          const items = date === nextDate ? validItems.filter((item) => !item.skipOnce) : validItems.map((item) => ({ ...item, skipOnce: false }));
-          if (!items.length) continue;
-          const productsCents = Math.round(total(items) * 100);
-          subscriptionCharges.push({
-            subscriptionId: subscription.id,
-            name: subscription.name,
-            frequency: cycle.frequency,
-            date,
-            productsCents,
-            freightCents: ESTIMATED_FREIGHT_CENTS,
-            totalCents: productsCents + ESTIMATED_FREIGHT_CENTS,
-            paymentPending: subscription.paymentStatus === "Recusado",
-          });
-        }
-      }
-    }
-    charges.push(...subscriptionCharges);
+    const subscriptionCharges = charges.filter((charge) => charge.subscriptionId === subscription.id);
     const months = calendar.map((month) => monthCosts(subscriptionCharges, month));
     return {
       subscription,
-      nextDate: nextDates.sort()[0],
+      nextDate: upcoming.find((delivery) => delivery.subscriptionId === subscription.id)?.date,
       months,
       count: months[0].count,
       productsCents: months[0].productsCents,

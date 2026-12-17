@@ -9,6 +9,7 @@ import { Badge, PageHeading } from "./ui";
 import { SubscriptionAccountNav } from "./subscription-account-nav";
 import { saoPauloToday } from "@/lib/delivery-date";
 import { ESTIMATED_FREIGHT_CENTS, projectRecurringCosts } from "@/lib/recurring-finance";
+import { FREE_FREIGHT_MINIMUM_CENTS } from "@/lib/recurring-freight";
 import { addDays, dateLabel, money } from "@/lib/utils";
 
 export function RecurringFinance() {
@@ -23,7 +24,7 @@ export function RecurringFinance() {
     window.addEventListener("focus", refresh);
     return () => { window.clearInterval(timer); window.removeEventListener("focus", refresh); };
   }, []);
-  const projection = projectRecurringCosts(state.subscriptions, today);
+  const projection = projectRecurringCosts(state.subscriptions, today, state.deliveryConsolidations, state.deliveryAdjustments);
   const moneyCents = (value: number) => money(value / 100);
   const selectedMonth = projection.months.find((month) => month.key === monthKey) ?? projection.months[0];
   const selectedMonthIndex = projection.months.findIndex((month) => month.key === selectedMonth.key);
@@ -69,8 +70,8 @@ export function RecurringFinance() {
                   {visibleCharges.map((charge) => (
                     <li key={charge.subscriptionId + charge.frequency + charge.date} className="finance-charge">
                       <div className="finance-charge-date"><CalendarDays size={18} /><span>Entrega de referência<strong>{dateLabel(charge.date)}</strong></span></div>
-                      <div className="finance-charge-info"><Link href={"/minhas-assinaturas/" + charge.subscriptionId}>{charge.name} · #{charge.subscriptionId}</Link><p>{charge.frequency}</p>{charge.paymentPending && <p className="finance-payment-warning">Pagamento a regularizar</p>}</div>
-                      <dl className="finance-charge-values"><div><dt>Produtos estimados</dt><dd>{moneyCents(charge.productsCents)}</dd></div><div><dt>Frete estimado</dt><dd>{moneyCents(charge.freightCents)}</dd></div><div><dt>Total estimado</dt><dd>{moneyCents(charge.totalCents)}</dd></div></dl>
+                      <div className="finance-charge-info"><Link href={"/minhas-assinaturas/" + charge.subscriptionId}>{charge.name} · #{charge.subscriptionId}</Link><p>{charge.frequency}</p>{charge.consolidationId && <p className="consolidation-shared-note">{charge.sharedFreight ? "Entrega reunida · frete compartilhado" : "Entrega ajustada · frete recalculado"}</p>}{charge.paymentPending && <p className="finance-payment-warning">Pagamento a regularizar</p>}</div>
+                      <dl className="finance-charge-values"><div><dt>Produtos estimados</dt><dd>{moneyCents(charge.productsCents)}</dd></div><div><dt>{charge.sharedFreight ? "Parcela do frete" : "Frete estimado"}</dt><dd>{moneyCents(charge.freightCents)}</dd></div><div><dt>Total estimado</dt><dd>{moneyCents(charge.totalCents)}</dd></div></dl>
                     </li>
                   ))}
                 </ol>
@@ -93,7 +94,7 @@ export function RecurringFinance() {
             ); }) : <div className="panel finance-empty"><Wallet size={28} /><h3>Suas estimativas aparecerão aqui</h3><p>Crie uma compra recorrente para acompanhar os gastos previstos. Os valores serão estimados e sujeitos a variação.</p><Link className="btn primary" href="/assinatura/configurar">Criar compra recorrente <ArrowRight size={16} /></Link></div>}
           </section>
 
-          <details className="panel finance-method-details"><summary>Como calculamos estas estimativas?</summary><p>Mostramos o mês atual e os dois seguintes, do primeiro ao último dia de cada mês. As entregas são calculadas a partir da data cadastrada e agrupadas pelo mês em que estão previstas. O mês atual inclui as ocorrências da agenda em datas já transcorridas; a lista de próximas cobranças mostra somente datas a partir de hoje. Isso não comprova entregas ou pagamentos realizados.</p><p>Cada entrega soma produtos e um frete estimado de {moneyCents(ESTIMATED_FREIGHT_CENTS)}. As frequências continuam Semanal (7 dias), Quinzenal (14 dias) e Mensal (30 dias). Uma entrega pulada fica fora da estimativa daquela ocorrência.</p><p>Compras pausadas e canceladas não são incluídas. A compra de hoje também fica fora deste painel. Preços, fretes, disponibilidade e datas exatas de cobrança serão confirmados a cada ciclo.</p></details>
+          <details className="panel finance-method-details"><summary>Como calculamos estas estimativas?</summary><p>Mostramos o mês atual e os dois seguintes, do primeiro ao último dia de cada mês. As entregas são calculadas a partir da data cadastrada e agrupadas pelo mês em que estão previstas. O mês atual inclui as ocorrências da agenda em datas já transcorridas; a lista de próximas cobranças mostra somente datas a partir de hoje. Isso não comprova entregas ou pagamentos realizados.</p><p>O frete estimado é de {moneyCents(ESTIMATED_FREIGHT_CENTS)} por entrega, grátis a partir de {moneyCents(FREE_FREIGHT_MINIMUM_CENTS)} em produtos no protótipo. Entregas reunidas com seu aceite compartilham um frete, dividido entre as recorrências. O mínimo de frete grátis considera os produtos reunidos nessa ocorrência. As frequências continuam Semanal (7 dias), Quinzenal (14 dias) e Mensal (30 dias). Uma entrega pulada fica fora da estimativa daquela ocorrência.</p><p>Compras pausadas e canceladas não são incluídas. A compra de hoje também fica fora deste painel. Preços, fretes, disponibilidade e datas exatas de cobrança serão confirmados a cada ciclo.</p></details>
         </>
       )}
     </main>

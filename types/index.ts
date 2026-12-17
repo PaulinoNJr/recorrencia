@@ -77,7 +77,27 @@ export interface Draft extends RecurringPurchaseOptions {
   addressId: string;
   paymentId: string;
 }
+export interface DeliveryConsolidation {
+  id: string;
+  addressId: string;
+  date: string;
+  period: string;
+  members: { subscriptionId: string; frequency: Frequency; originalDate: string; originalPeriod: string; routing?: { date?: string; period?: string; addressId?: string } }[];
+}
+export interface DeliveryAdjustment {
+  subscriptionId: string;
+  frequency: Frequency;
+  scheduledDate: string;
+  items?: SubscriptionItem[];
+  date?: string;
+  period?: string;
+  addressId?: string;
+  paymentId?: string;
+  skipped?: boolean;
+}
 export interface PrototypeState {
+  deliveryAdjustments?: DeliveryAdjustment[];
+  deliveryConsolidations?: DeliveryConsolidation[];
   customer?: {
     firstName: string;
     lastName: string;

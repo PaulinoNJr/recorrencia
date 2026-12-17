@@ -2,6 +2,7 @@ import { frequencies } from "@/data/products";
 import { CycleDeliveries, Draft, SubscriptionItem } from "@/types";
 import { total } from "./utils";
 import { firstSubscriptionDelivery, saoPauloToday } from "./delivery-date";
+import { recurringFreightCents } from "./recurring-freight";
 
 export function subscriptionDraftCycles(draft: Draft, today = saoPauloToday()) {
   const deliveries = Object.fromEntries(frequencies.map((frequency) => [
@@ -33,5 +34,5 @@ export function firstCycle(cycles: ReturnType<typeof subscriptionCycles>) {
   return [...cycles].sort((a, b) => a.date.localeCompare(b.date))[0];
 }
 export function cycleEstimate(cycles: ReturnType<typeof subscriptionCycles>) {
-  return cycles.reduce((sum, cycle) => sum + total(cycle.items) + 9.9, 0);
+  return cycles.reduce((sum, cycle) => sum + total(cycle.items) + recurringFreightCents(Math.round(total(cycle.items) * 100)) / 100, 0);
 }
