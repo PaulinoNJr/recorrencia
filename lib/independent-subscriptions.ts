@@ -11,6 +11,8 @@ export function withIndependentSubscriptions(state: PrototypeState): PrototypeSt
     changed = true;
     return cycles.map((cycle, index) => ({
       ...subscription,
+      // A new recurrence starts its own measurement; past cancellations belong to the original.
+      ...(index > 0 && subscription.retention ? { retention: undefined } : {}),
       id: index === 0 ? subscription.id : String(nextId++).padStart(5, "0"),
       originId: subscription.originId ?? subscription.id,
       items: cycle.items,

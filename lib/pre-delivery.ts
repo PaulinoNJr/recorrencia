@@ -35,3 +35,32 @@ export function changeDelivery(state: PrototypeState, identity: DeliveryIdentity
   };
   return { ...state, deliveryAdjustments: [...(state.deliveryAdjustments ?? []).filter((item) => !sameDelivery(item, identity)), adjustment] };
 }
+
+export type RecommendationScope = "delivery" | "subscription";
+
+// Both choices include this occurrence; only the explicit subscription choice changes the base.
+export function addDeliveryRecommendation(state: PrototypeState, identity: DeliveryIdentity, productId: string, scope: RecommendationScope, today: string): PrototypeState {
+  const delivery = reviewDelivery(state, identity.subscriptionId, today, identity.frequency, identity.scheduledDate);
+  const subscription = state.subscriptions.find((item) => item.id === identity.subscriptionId);
+  const product = products.find((item) => item.id === productId && item.id !== "substituto" && item.eligible && item.stock > 0);
+  if (!delivery || !subscription || !product || state.deliveryAdjustments?.some((item) => sameDelivery(item, identity) && item.skipped)) return state;
+  const currentItem = delivery.items.find((item) => item.productId === productId);
+  const inSubscription = subscription.items.some((item) => item.productId === productId && item.frequency === identity.frequency);
+  if (scope === "delivery" ? currentItem : inSubscription) return state;
+  const item = { productId, quantity: currentItem?.quantity ?? 1, frequency: identity.frequency };
+  if (item.quantity > product.stock || item.quantity > 99) return state;
+  const next = currentItem ? state : changeDelivery(state, identity, { items: [...delivery.items, item] }, today);
+  if (scope === "delivery") return next;
+  return {
+    ...next,
+    subscriptions: next.subscriptions.map((entry) => entry.id === subscription.id ? {
+      ...entry, items: [...entry.items, item],
+      events: [`${product.name} adicionado à recorrência (${identity.frequency}): nesta entrega e nos próximos ciclos.`, ...entry.events],
+    } : entry),
+    // Preserve each occurrence's edits while including the new recurring product.
+    deliveryAdjustments: next.deliveryAdjustments?.map((adjustment) =>
+      adjustment.subscriptionId === identity.subscriptionId && adjustment.frequency === identity.frequency &&
+      (adjustment.date ?? adjustment.scheduledDate) >= today && adjustment.items && !adjustment.items.some((entry) => entry.productId === productId)
+        ? { ...adjustment, items: [...adjustment.items, item] } : adjustment),
+  };
+}

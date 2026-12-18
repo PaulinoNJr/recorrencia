@@ -14,7 +14,7 @@ const steps = [
   { Icon: LogIn, title: "Faça login", text: "Entre com seu e-mail e senha pelo menu da sua conta." },
   { Icon: ShoppingBasket, title: "Escolha os produtos", text: "Use os itens do carrinho ou escolha no catálogo." },
   { Icon: CalendarDays, title: "Defina sua rotina", text: "Ajuste quantidades, frequências, entrega e cartão." },
-  { Icon: SlidersHorizontal, title: "Confirme e gerencie", text: "Revise e confirme. Depois, edite, pule, pause ou cancele." },
+  { Icon: SlidersHorizontal, title: "Confirme e gerencie", text: "A recorrência só será criada após sua confirmação na etapa final. Depois, edite, pule, pause ou cancele." },
 ];
 export default function Recurrences() {
   return (
@@ -30,6 +30,10 @@ export default function Recurrences() {
               <SubscriptionStart>Criar minha compra recorrente</SubscriptionStart>
               <SignedInOnly><Link href="/minhas-assinaturas">Minhas compras recorrentes</Link></SignedInOnly>
             </div>
+            <aside className="recurrence-confirmation" aria-label="Confirmação do cliente">
+              <Check size={19} aria-hidden="true" />
+              <p><strong>Sua confirmação é necessária.</strong> Revise os produtos, a frequência, a entrega e o pagamento. A compra recorrente só será criada quando você confirmar na etapa final.</p>
+            </aside>
             <span className="recurrence-control"><Check size={17} aria-hidden="true" /> Edite, pause ou cancele quando precisar.</span>
           </div>
           <section className="recurrence-guide" aria-labelledby="recurrence-guide-title">

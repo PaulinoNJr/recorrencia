@@ -9,6 +9,7 @@ import { Breadcrumb } from "./shell";
 import { Button, Modal, PageHeading, Quantity } from "./ui";
 import { AddressChoices, DeliveryOptions, PaymentChoices } from "./choices";
 import { ItemList } from "./products";
+import { PreDeliveryRecommendations } from "./pre-delivery-recommendations";
 import { products, productById } from "@/data/products";
 import { changeDelivery, deliveryReviewHref, lastAdjustmentDate, reviewDelivery, sameDelivery } from "@/lib/pre-delivery";
 import { planRecurringDeliveries } from "@/lib/recurring-deliveries";
@@ -96,7 +97,7 @@ export function PreDeliveryCenter({ id, frequency, scheduledDate }: { id: string
     <main className="container pre-delivery-center">
       <Breadcrumb items={[{ label: "Minhas compras recorrentes", href: "/minhas-assinaturas" }, { label: subscription.name, href: `/minhas-assinaturas/${id}` }, { label: "Central pré-entrega" }]} />
       <PageHeading title="Central pré-entrega" description={`${subscription.name} · ${delivery.frequency}`} eyebrow="CONFIRA ANTES DE RECEBER" />
-      <div className="notice"><Package size={21} /><span><strong>Você está ajustando somente esta entrega.</strong> Produtos, quantidades, data, endereço e cartão dos próximos ciclos permanecem como estão. Sua compra de hoje está preservada.</span></div>
+      <div className="notice"><Package size={21} /><span><strong>Os ajustes desta central valem somente nesta entrega.</strong> Para incluir uma sugestão também nos próximos ciclos, escolha explicitamente “Adicionar à recorrência”. Sua compra de hoje está preservada.</span></div>
       <div className="pre-delivery-grid">
         <div className="pre-delivery-sections">
           <section className="panel section-panel" aria-labelledby="pre-delivery-products-title">
@@ -105,6 +106,7 @@ export function PreDeliveryCenter({ id, frequency, scheduledDate }: { id: string
             <div className="pre-delivery-products">{delivery.items.map((item) => <ProductRow item={item} key={item.productId} onEdit={openProducts} onRemove={() => { setRemovingId(item.productId); setAction("remove"); }} />)}</div>
             <button className="btn secondary" type="button" onClick={openProducts}><Plus size={17} /> Adicionar produtos</button>
           </section>
+          <PreDeliveryRecommendations subscription={subscription} delivery={delivery} today={today} />
           <section className="panel section-panel" aria-labelledby="pre-delivery-address-title">
             <div className="section-title"><h2 id="pre-delivery-address-title"><MapPin size={20} /> Data e endereço</h2><button className="text-action" type="button" onClick={openDelivery}>Editar entrega</button></div>
             <p className="pre-delivery-date"><CalendarDays size={19} /><strong>{dateLabel(delivery.date)} · {delivery.period}</strong></p>
@@ -128,7 +130,7 @@ export function PreDeliveryCenter({ id, frequency, scheduledDate }: { id: string
         <div className="pre-delivery-products">{pendingItems.map((item) => <ProductRow item={item} key={item.productId} editing onQuantity={(quantity) => setPendingItems((current) => current.map((row) => row.productId === item.productId ? { ...row, quantity } : row))} onRemove={() => setPendingItems((current) => current.filter((row) => row.productId !== item.productId))} />)}</div>
         {!pendingItems.length && <p role="status">Adicione um produto para salvar ou use Pular entrega na central para não receber esta ocorrência.</p>}
         <label className="pre-delivery-search">Buscar produtos para esta entrega<input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Ex.: leite, pão ou feijão" /></label>
-        <div className="pre-delivery-catalog" aria-label="Produtos disponíveis para esta entrega">{available.map((product) => <article key={product.id}><img src={product.image} alt="" width="48" height="56" /><div><h3>{product.name}</h3><p>{money(product.price)} / un.</p></div><button type="button" className="text-action" aria-label={`Adicionar ${product.name} a esta entrega`} onClick={() => setPendingItems((current) => [...current, { productId: product.id, quantity: 1, frequency: delivery.frequency }])}><Plus size={15} /> Adicionar</button></article>)}{!available.length && <p>Nenhum outro produto disponível para esta busca.</p>}</div>
+        <div className="pre-delivery-catalog" aria-label="Produtos disponíveis para esta entrega">{available.map((product) => <article key={product.id}><img src={product.image} alt="" width="48" height="56" /><div><h3>{product.name}</h3><p>{money(product.price)} / un.</p></div><button type="button" className="text-action" aria-label={`Adicionar ${product.name} a esta entrega`} onClick={() => setPendingItems((current) => [...current, { productId: product.id, quantity: 1, frequency: delivery.frequency }])}><Plus size={15} /> Somente nesta entrega</button></article>)}{!available.length && <p>Nenhum outro produto disponível para esta busca.</p>}</div>
         {validItems && quote(preview)}
         <div className="modal-actions"><Button variant="secondary" onClick={() => setAction(null)}>Cancelar</Button><Button disabled={!validItems || !productChanges} onClick={() => apply({ items: pendingItems }, "Produtos desta entrega atualizados. Frete e total recalculados.")}>Salvar produtos desta entrega</Button></div>
       </Modal>}

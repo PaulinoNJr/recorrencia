@@ -52,7 +52,7 @@ for (const source of ["cart", "catalog", "purchase"] as const) {
     await page.goto("/assinatura/configurar");
     const recommendations = page.getByRole("region", { name: "Compre também" });
     await expect(recommendations.getByRole("article", { name: "Pão de forma Pullman" })).toBeVisible();
-    await recommendations.getByRole("article", { name: "Pão de forma Pullman" }).getByRole("button", { name: "Eu quero!" }).click();
+    await recommendations.getByRole("article", { name: "Pão de forma Pullman" }).getByRole("button", { name: "Adicionar à recorrência" }).click();
     const bread = page.locator(".subscription-product").filter({ has: page.getByRole("checkbox", { name: "Incluir Pão de forma Pullman na compra recorrente" }) });
     await expect(bread).toBeVisible();
     await expect(bread.getByRole("checkbox")).toBeChecked();
@@ -60,7 +60,7 @@ for (const source of ["cart", "catalog", "purchase"] as const) {
     await search.fill("FEIJAO");
     const results = page.locator("#subscription-search-results");
     await expect(results.getByRole("article")).toHaveCount(1);
-    await results.getByRole("button", { name: "Eu quero!" }).click();
+    await results.getByRole("button", { name: "Adicionar à recorrência" }).click();
     await results.getByRole("button", { name: "Aumentar quantidade de Feijão carioca Broto Legal" }).click();
     await search.fill("inexistente");
     await expect(results.getByRole("heading", { name: "Nenhum produto encontrado" })).toBeVisible();
@@ -85,7 +85,7 @@ for (const source of ["cart", "catalog", "purchase"] as const) {
     expect(afterRemoval.cart).toEqual(originalCart);
     expect(afterRemoval.draft.items.some((item: { productId: string }) => item.productId === "pao")).toBe(false);
     await search.fill("pao");
-    await results.getByRole("button", { name: "Eu quero!" }).click();
+    await results.getByRole("button", { name: "Adicionar à recorrência" }).click();
     await expect(bread.getByRole("checkbox")).toBeChecked();
 
     await page.getByRole("combobox", { name: /Frequência para todos/ }).selectOption("Semanal");

@@ -7,6 +7,24 @@
 .subscription-name-help { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-top: 10px; color: var(--text-secondary); font-size: 12px; }
 .subscription-name-help p { margin: 0; line-height: 1.6; }
 .subscription-name-help > span { flex-shrink: 0; }
+.subscription-name-suggestions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.subscription-name-suggestion { border: 1px solid var(--border); border-radius: 20px; padding: 10px 14px; min-height: 44px; max-width: 100%; font-size: 13px; line-height: 1.5; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.subscription-name-suggestion[aria-pressed="true"] { background: #eff6ed; border-color: var(--brand-primary); color: var(--brand-primary-dark); }
+.subscription-name-suggestion:hover { background: #f4f7f3; }
+.subscription-name-reset { display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; font-size: 13px; }
+.subscription-name-reset:disabled { opacity: 0.55; cursor: default; }
+.subscription-card-name { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.subscription-card-name h2 { min-width: 0; flex: 1 1 150px; }
+.subscription-card-name .subscription-name-edit { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; font-size: 12px; }
+.subscription-card-address { display: flex; align-items: flex-start; gap: 10px; margin: 14px 0; min-width: 0; padding: 14px; border-radius: 8px; background: #f6f8f5; }
+.subscription-card-address > svg { flex-shrink: 0; margin-top: 2px; color: var(--brand-primary); }
+.subscription-card-address > div { min-width: 0; }
+.subscription-card-address h3 { font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+.subscription-card-address p { font-size: 12px; line-height: 1.6; margin-top: 5px; overflow-wrap: anywhere; }
+.subscription-card-address .subscription-address-exception { margin-top: 10px; color: var(--brand-primary-dark); }
+.recurrence-address-name { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); }
+.recurrence-address-name > p { font-size: 13px; line-height: 1.6; margin-bottom: 18px; color: var(--text-secondary); }
+.pre-delivery-notice strong { overflow-wrap: anywhere; }
 .subscription-name-cycle-note { margin-top: 12px; font-size: 12px; line-height: 1.6; color: var(--text-secondary); }
 .subscription-name-compact { padding: 0; margin: 0; border: 0; box-shadow: none; background: transparent; }
 .subscription-heading-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }

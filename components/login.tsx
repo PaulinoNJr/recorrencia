@@ -33,6 +33,7 @@ export function Login({ next = "/loja" }: { next?: string }) {
               ...current,
               customer: { email: email.trim(), firstName: CUSTOMER_NAME, lastName: "", phone: "", cpf: CUSTOMER_CPF },
               addresses: fakeAddresses(), payments: fakePayments(), subscriptions: [], lastCreated: null,
+              deliveryAdjustments: [], deliveryConsolidations: [],
               draft: { ...current.draft, addressId: "casa", paymentId: DEFAULT_PAYMENT_ID },
               purchase: { email: email.trim(), firstName: CUSTOMER_NAME, cpf: CUSTOMER_CPF, substitute: current.purchase?.substitute, invoice: current.purchase?.invoice },
             });

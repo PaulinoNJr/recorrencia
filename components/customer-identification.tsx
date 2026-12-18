@@ -91,5 +91,6 @@ export function CustomerGate({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   if (!ready) return <main className="container loading">Carregando…</main>;
   if (state.customer) return <>{children}</>;
-  return <Login next={path} />;
+  const next = path + (typeof window === "undefined" ? "" : window.location.search);
+  return <Login next={next} />;
 }

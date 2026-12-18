@@ -104,6 +104,45 @@ test("primeira entrega futura nao cria entregas em meses anteriores", () => {
   expect(result.months.map((month) => month.totalCents)).toEqual([0, 0, 2088]);
 });
 
+test("resumo das próximas cobranças exclui datas passadas e conserva o total estimado do mês", () => {
+  const subscriptions = [subscription({ date: "2026-11-03" })];
+  const before = JSON.stringify(subscriptions);
+  const result = projectRecurringCosts(subscriptions, "2026-11-18");
+  expect(result.months[0]).toMatchObject({ count: 4, productsCents: 4392, freightCents: 3960, totalCents: 8352 });
+  expect(result.upcomingMonths[0]).toMatchObject({ count: 1, firstDate: "2026-11-24", productsCents: 1098, freightCents: 990, totalCents: 2088 });
+  expect(result.upcomingMonths[1].totalCents).toBe(result.months[1].totalCents);
+  expect(projectRecurringCosts(subscriptions, "2026-11-30").upcomingMonths[0].totalCents).toBe(0);
+  expect(JSON.stringify(subscriptions)).toBe(before);
+});
+
+test("financeiro distingue próximas cobranças do mês inteiro e identifica valores variáveis em cada seção", async ({ page }, testInfo) => {
+  await page.clock.install({ time: new Date("2026-11-18T15:00:00Z") });
+  const seed = initialState();
+  seed.subscriptions = [subscription({ date: "2026-11-03" })];
+  await page.addInitScript((state) => { if (!localStorage.getItem("covabra-prototype-v1")) localStorage.setItem("covabra-prototype-v1", JSON.stringify(state)); }, seed);
+  await page.goto("/minhas-assinaturas");
+  await page.getByRole("navigation", { name: "Minhas compras recorrentes", exact: true }).getByRole("link", { name: "Financeiro", exact: true }).click();
+  const november = page.getByRole("article", { name: "Estimativa de Novembro de 2026", exact: true });
+  const upcoming = page.getByRole("region", { name: "Resumo das próximas cobranças · Novembro de 2026", exact: true });
+  await expect(november).toContainText("R$ 83,52");
+  await expect(upcoming.locator("dd")).toHaveText(["R$ 10,98", "R$ 9,90", "R$ 20,88"]);
+  await expect(upcoming).toContainText("preços e fretes variáveis");
+  await expect(page.locator(".finance-charge")).toHaveCount(1);
+  await expect(page.locator(".finance-charge-note")).toContainText("sujeitos a variação");
+  for (const card of await page.locator(".finance-month-card").all()) await expect(card).toContainText("sujeitos a variação");
+  const before = await page.evaluate(() => localStorage.getItem("covabra-prototype-v1"));
+  await page.getByRole("button", { name: "Ver Dezembro de 2026", exact: true }).click();
+  const december = page.getByRole("region", { name: "Resumo das próximas cobranças · Dezembro de 2026", exact: true });
+  await expect(december.locator("dd")).toHaveText(["R$ 54,90", "R$ 49,50", "R$ 104,40"]);
+  await expect(page.locator(".finance-charge")).toHaveCount(5);
+  await page.getByRole("button", { name: "Ver Novembro de 2026", exact: true }).click();
+  await expect(upcoming.locator("dd")).toHaveText(["R$ 10,98", "R$ 9,90", "R$ 20,88"]);
+  if (testInfo.project.name === "mobile") await page.setViewportSize({ width: 320, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+  await page.screenshot({ path: `test-results/${testInfo.project.name}-finance-upcoming-summary.png`, fullPage: true });
+  expect(await page.evaluate(() => localStorage.getItem("covabra-prototype-v1"))).toBe(before);
+});
+
 test("financeiro navega pela conta, detalha estimativas e preserva a compra de hoje", async ({ page }, testInfo) => {
   await page.clock.install({ time: new Date("2026-11-17T15:00:00Z") });
   const seed = initialState();

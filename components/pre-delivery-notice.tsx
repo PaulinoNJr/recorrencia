@@ -16,7 +16,7 @@ export function PreDeliveryNotice() {
   return (
     <aside className="container pre-delivery-notice" aria-label="Aviso de próxima entrega">
       <BellRing size={23} />
-      <div><strong>Sua próxima entrega está chegando</strong><p>{next.name} · {dateLabel(next.date)} · {money(next.totalCents / 100)} estimados. Confira produtos, valores e dados de recebimento.</p></div>
+      <div><strong>{next.name}: sua próxima entrega está chegando</strong><p>{dateLabel(next.date)} · {money(next.totalCents / 100)} estimados. Confira produtos, valores e dados de recebimento.</p></div>
       <Link className="btn secondary" href={deliveryReviewHref(next)}>Abrir central pré-entrega</Link>
     </aside>
   );

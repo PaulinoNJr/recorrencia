@@ -39,7 +39,7 @@ export function SubscriptionProductControl({ product }: { product: Product }) {
     <div className="product-cart-control">
       {quantity === 0 ? (
         <button type="button" className="btn product-cart-add" disabled={!ready} onClick={() => changeQuantity(1)}>
-          <Repeat2 size={17} /> Eu quero!
+          <Repeat2 size={17} /> Adicionar à recorrência
         </button>
       ) : (
         <div className="product-cart-quantity" role="group" aria-label={"Quantidade de " + product.name + " na compra recorrente"}>

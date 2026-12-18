@@ -5,19 +5,12 @@ import { Search, ShoppingBag } from "lucide-react";
 import { products } from "@/data/products";
 import { Product } from "@/types";
 import { money } from "@/lib/utils";
+import { recommendationScore } from "@/lib/product-recommendations";
 import { SubscriptionProductControl } from "./subscription-product-control";
 import { useStore } from "./store";
 
 const catalog = products.filter((product) => product.id !== "substituto" && product.eligible);
 const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
-const complements: Record<string, string[]> = {
-  leite: ["pao", "cafe", "ovos"],
-  cafe: ["leite", "pao"],
-  pao: ["leite", "ovos", "cafe"],
-  ovos: ["pao", "leite"],
-  feijao: ["oleo", "ovos"],
-  oleo: ["feijao", "ovos"],
-};
 
 function ProductCards({ items }: { items: Product[] }) {
   return (
@@ -65,13 +58,13 @@ export function SubscriptionRecommendations() {
   const { state } = useStore();
   if (!state.draft.items.length) return null;
   const selected = new Set(state.draft.items.map((item) => item.productId));
-  const score = (product: Product) => state.draft.items.reduce((value, item) => value + (complements[item.productId]?.includes(product.id) ? 2 : 0), 0);
+  const score = (product: Product) => recommendationScore(product, state.draft.items);
   const suggestions = catalog.filter((product) => !selected.has(product.id)).sort((a, b) => score(b) - score(a)).slice(0, 3);
   if (!suggestions.length) return null;
   return (
     <section className="subscription-recommendations" aria-labelledby="buy-also-title">
       <h2 id="buy-also-title"><ShoppingBag size={22} /> Compre também</h2>
-      <p>Que tal completar sua compra? Veja sugestões que combinam com os produtos escolhidos.</p>
+      <p>Que tal completar sua compra? Ao adicionar uma sugestão aqui, ela fará parte da recorrência e dos próximos ciclos.</p>
       <ProductCards items={suggestions} />
     </section>
   );

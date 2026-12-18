@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Check, LockKeyhole } from "lucide-react";
+import { Check, LockKeyhole, Repeat2 } from "lucide-react";
 import { Header, Footer } from "./shell";
 import { useStore } from "./store";
 import { CustomerGate } from "./customer-identification";
@@ -36,7 +36,7 @@ export function SiteFrame({ children }: { children: React.ReactNode }) {
       </>
     );
   const labels = recurring
-    ? ["Produtos e frequência", "Entrega", "Pagamento", "Revisão"]
+    ? ["Produtos e frequência", "Entregas programadas", "Pagamento dos ciclos", "Revisão e confirmação"]
     : ["Carrinho", "Dados pessoais", "Entrega", "Pagamento"];
   const routes = recurring
     ? [
@@ -67,7 +67,8 @@ export function SiteFrame({ children }: { children: React.ReactNode }) {
           <Link href="/loja" aria-label="Covabra início">
             <img src="/logo.webp" alt="Covabra" width="112" height="40" />
           </Link>
-          <nav className="checkout-progress" aria-label="Etapas do checkout">
+          {recurring && <div className="recurrence-header-identity"><Repeat2 size={25} aria-hidden="true" /><div><strong>Compra recorrente</strong><span>{path.endsWith("/sucesso") ? "Seus próximos recebimentos" : "Configure seus próximos recebimentos"}</span></div></div>}
+          <nav className="checkout-progress" aria-label={recurring ? "Etapas da configuração da recorrência" : "Etapas do checkout"}>
             {labels.map((label, i) => (
               <Link
                 key={label}
@@ -82,7 +83,7 @@ export function SiteFrame({ children }: { children: React.ReactNode }) {
                 <span>
                   {i < active ? (
                     <Check size={12} />
-                  ) : (
+                  ) : recurring ? i + 1 : (
                     <span className="checkout-dot" />
                   )}
                 </span>
@@ -91,8 +92,7 @@ export function SiteFrame({ children }: { children: React.ReactNode }) {
             ))}
           </nav>
           <span className="checkout-secure">
-            <LockKeyhole size={20} />
-            Compra 100% segura
+            {recurring ? <><Check size={20} />{path.endsWith("/sucesso") ? "Recorrência confirmada" : "Você confirma ao final"}</> : <><LockKeyhole size={20} />Compra 100% segura</>}
           </span>
         </div>
       </header>

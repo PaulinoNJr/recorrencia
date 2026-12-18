@@ -16,8 +16,6 @@ import { useStore } from "./store";
 import { Breadcrumb } from "./shell";
 import {
   Button,
-  CheckoutStepper,
-  PageHeading,
   Summary,
   EmptyState,
   Modal,
@@ -200,16 +198,16 @@ export function Checkout({ step }: { step: number }) {
       </main>
     );
   const titles = [
-    "Monte sua compra recorrente",
-    "Quando e onde você quer receber?",
-    "Pagamento da compra recorrente",
-    "Revise sua compra recorrente",
+    "Configure sua recorrência",
+    "Programe suas próximas entregas",
+    "Pagamento da sua recorrência",
+    "Revise e confirme sua recorrência",
   ];
   const descriptions = [
-    "Escolha os produtos e ajuste a quantidade e a frequência de cada um. Depois, continue para a entrega.",
-    "Sua rotina, seu endereço, seu melhor horário.",
-    "Escolha o cartão para os próximos recebimentos.",
-    "Confira os detalhes. Está tudo do seu jeito?",
+    "Defina o que quer receber, em qual quantidade e com que frequência. Depois, programe suas próximas entregas.",
+    "Escolha o endereço, a primeira data e o período. Os próximos recebimentos seguirão as frequências que você definiu.",
+    "Escolha o cartão para as cobranças dos próximos ciclos. Preços e frete podem variar a cada entrega.",
+    "Confira produtos, frequências, datas, endereço e cartão. Sua recorrência será criada após esta confirmação.",
   ];
   const confirm = () => {
     if (
@@ -251,19 +249,28 @@ export function Checkout({ step }: { step: number }) {
     router.push("/assinatura/sucesso");
   };
   return (
-    <main className={`container${step === 0 ? " subscription-config" : step === 3 ? " subscription-review" : step === 1 ? " subscription-delivery" : ""}`}>
+    <main className={`container recurrence-setup${step === 0 ? " subscription-config" : step === 3 ? " subscription-review" : step === 1 ? " subscription-delivery" : ""}`}>
       <Breadcrumb
         items={[
           fromCatalog ? { label: "Compra recorrente", href: "/recorrencias" } : { label: "Meu carrinho", href: "/carrinho" },
           { label: "Criar compra recorrente" },
         ]}
       />
-      <CheckoutStepper active={step} />
-      <PageHeading
-        title={titles[step]}
-        description={descriptions[step]}
-        eyebrow="COMPRAS QUE ACOMPANHAM SUA ROTINA"
-      />
+      <section className="recurrence-setup-hero" aria-labelledby="recurrence-setup-title">
+        <div className="recurrence-setup-copy">
+          <div className="recurrence-setup-eyebrow"><Repeat2 size={18} aria-hidden="true" /> CONFIGURAÇÃO DA RECORRÊNCIA <span>Etapa {step + 1} de 4</span></div>
+          <h1 id="recurrence-setup-title">{titles[step]}</h1>
+          <p>{descriptions[step]}</p>
+          <div className="recurrence-setup-confirmation"><Check size={17} aria-hidden="true" /> Você só ativa a recorrência na confirmação final.</div>
+        </div>
+        <aside className="recurrence-setup-preview" aria-label="Plano de recebimentos em configuração">
+          <span className="recurrence-setup-preview-label">SEU PLANO DE RECEBIMENTOS</span>
+          <strong>{draftName}</strong>
+          <div className="recurrence-setup-cadences"><Repeat2 size={16} aria-hidden="true" />{!draft.items.length ? "Escolha os produtos e a frequência" : hasMissingFrequency ? "Frequências a definir" : cycles.map((cycle) => <span key={cycle.frequency}>{cycle.frequency}</span>)}</div>
+          <p>{draft.items.length} {draft.items.length === 1 ? "produto selecionado" : "produtos selecionados"}{address ? ` · ${address.label}` : ""}</p>
+          <span className="recurrence-setup-draft">Rascunho · confirmação pendente</span>
+        </aside>
+      </section>
       <div className="content-grid">
         <div className={step === 0 ? "subscription-config-sections" : undefined}>
           {step === 0 && (
@@ -397,10 +404,15 @@ export function Checkout({ step }: { step: number }) {
                   <CalendarDays size={22} />
                   Endereço de entrega
                 </h2>
+                <p>Esta recorrência tem um único endereço padrão. Para receber regularmente em outro local, crie outra recorrência e personalize o nome de cada uma.</p>
                 <AddressChoices
                   value={draft.addressId}
                   onChange={(addressId) => patch({ addressId })}
                 />
+                <div className="recurrence-address-name">
+                  <p>Use o nome para identificar o destino, por exemplo: “Casa · Café da manhã” ou “Trabalho · Reposição”.</p>
+                  <SubscriptionNameField compact name={draft.name} items={draft.items} onChange={(name) => patch({ name })} />
+                </div>
               </section>
               <section className="panel section-panel">
                 <h2>Combine com a sua rotina</h2>
@@ -594,7 +606,6 @@ export function Checkout({ step }: { step: number }) {
           )}
         </div>
         <div className="subscription-state-summaries">
-          <PurchaseToday completed={fromPurchase} />
           <Summary
             title="Sua próxima recorrência"
             description={draftName}
@@ -675,6 +686,7 @@ export function Checkout({ step }: { step: number }) {
               Voltar
             </Link>
           </Summary>
+          <PurchaseToday completed={fromPurchase} />
         </div>
       </div>
       {step === 0 && <SubscriptionRecommendations />}

@@ -1,0 +1,30 @@
+.retention-dashboard { padding: 28px; margin: 28px 0; min-width: 0; }
+.retention-heading { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+.retention-heading h2 { font-size: 24px; }
+.retention-heading p, .retention-measurement, .retention-method { font-size: 13px; line-height: 1.7; color: var(--text-secondary); margin-top: 12px; }
+.retention-heading label { display: grid; align-content: start; gap: 8px; font-size: 13px; font-weight: 600; }
+.retention-heading input { min-height: 44px; max-width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 7px; font-size: 16px; }
+.retention-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 24px 0; }
+.retention-stats article { padding: 18px; border: 1px solid var(--border); border-radius: 10px; background: #f6f8f5; min-width: 0; }
+.retention-stats h3 { font-size: 13px; line-height: 1.5; }
+.retention-stats strong { display: block; font-size: 28px; margin: 12px 0; color: var(--brand-primary-dark); }
+.retention-stats p { font-size: 12px; line-height: 1.6; color: var(--text-secondary); }
+.retention-table-scroll { overflow-x: auto; max-width: 100%; margin-top: 24px; }
+.retention-table-scroll table { width: 100%; min-width: 650px; border-collapse: collapse; font-size: 13px; }
+.retention-table-scroll caption { text-align: left; margin-bottom: 14px; font-weight: 600; line-height: 1.6; }
+.retention-table-scroll th, .retention-table-scroll td { padding: 14px 12px; text-align: right; border-bottom: 1px solid var(--border); line-height: 1.6; }
+.retention-table-scroll th:first-child { text-align: left; }
+.retention-table-scroll thead { background: #f6f8f5; }
+.retention-table-scroll tbody th { font-weight: 400; }
+.retention-table-scroll tfoot { font-weight: 600; }
+.retention-records { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); }
+.retention-records summary { cursor: pointer; padding: 12px 0; font-weight: 600; }
+.retention-records ul { list-style: none; padding: 0; }
+.retention-records li { padding: 16px 0; border-bottom: 1px solid var(--border); }
+.retention-records a { color: var(--brand-primary-dark); font-weight: 600; }
+.retention-records p { margin-top: 8px; font-size: 13px; line-height: 1.6; }
+.retention-records, .retention-measurement, .retention-method { overflow-wrap: anywhere; }
+.modal textarea { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 7px; font-size: 16px; resize: vertical; min-height: 88px; }
+.modal > #cancellation-reason { width: 100%; min-height: 44px; margin-bottom: 20px; padding: 10px; border: 1px solid var(--border); border-radius: 7px; font-size: 16px; }
+@media (max-width: 800px) { .retention-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .retention-dashboard { padding: 20px 14px; } .retention-stats { grid-template-columns: minmax(0, 1fr); } }

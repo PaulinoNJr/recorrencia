@@ -25,7 +25,7 @@ test("quantidade e frequencia no mesmo card, aplicacao a todos e excecoes indivi
   await expect(milk.locator("output")).toHaveText("1");
   await expect(milk.getByRole("combobox")).toHaveValue("Quinzenal");
   await expect(paper.getByRole("combobox")).toHaveValue("Mensal");
-  await expect(page.getByRole("navigation", { name: "Etapas do checkout" }).getByRole("link")).toHaveCount(4);
+  await expect(page.getByRole("navigation", { name: "Etapas da configuração da recorrência" }).getByRole("link")).toHaveCount(4);
   await page.goto("/assinatura/frequencia");
   await expect(page).toHaveURL("/assinatura/configurar");
   await expect(milk.getByRole("combobox")).toHaveValue("Quinzenal");

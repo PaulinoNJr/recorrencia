@@ -28,6 +28,7 @@ export function RecurringFinance() {
   const moneyCents = (value: number) => money(value / 100);
   const selectedMonth = projection.months.find((month) => month.key === monthKey) ?? projection.months[0];
   const selectedMonthIndex = projection.months.findIndex((month) => month.key === selectedMonth.key);
+  const upcomingMonth = projection.upcomingMonths[selectedMonthIndex];
   const monthName = selectedMonth.label + " de " + selectedMonth.year;
   const monthCharges = projection.upcomingCharges.filter((charge) => charge.date >= selectedMonth.start && charge.date < selectedMonth.end);
   const visibleCharges = showAll ? monthCharges : monthCharges.slice(0, 8);
@@ -56,6 +57,7 @@ export function RecurringFinance() {
                 </button>
                 <dl className="finance-month-values"><div><dt>Produtos estimados</dt><dd>{moneyCents(month.productsCents)}</dd></div><div><dt>Fretes estimados</dt><dd>{moneyCents(month.freightCents)}</dd></div></dl>
                 <p>{month.count} {month.count === 1 ? "entrega prevista" : "entregas previstas"} · {dateLabel(month.start)} a {dateLabel(addDays(month.end, -1))}</p>
+                <p className="finance-variable-note">Preços e fretes estimados, sujeitos a variação a cada ciclo.</p>
               </article>
             ))}
           </section>
@@ -64,6 +66,11 @@ export function RecurringFinance() {
           <section className="panel finance-section" aria-labelledby="upcoming-finance-title">
             <div className="finance-section-heading"><h2 id="upcoming-finance-title">Próximas cobranças estimadas</h2><span>{monthName}</span></div>
             <p className="finance-method">Esta lista mostra apenas as próximas datas do mês selecionado. As datas são referências das entregas previstas. A cobrança ocorre antes de cada ciclo; a data exata será confirmada. Preços e fretes podem variar.</p>
+            <section className="finance-upcoming-summary" aria-label={`Resumo das próximas cobranças · ${monthName}`} aria-live="polite">
+              <div className="finance-upcoming-summary-heading"><h3>Total estimado das próximas cobranças</h3><p>{monthCharges.length} {monthCharges.length === 1 ? "cobrança estimada" : "cobranças estimadas"} · {monthName} · entregas a partir de hoje</p></div>
+              <dl><div><dt>Produtos estimados</dt><dd>{moneyCents(upcomingMonth.productsCents)}</dd></div><div><dt>Fretes estimados</dt><dd>{moneyCents(upcomingMonth.freightCents)}</dd></div><div><dt>Total estimado</dt><dd>{moneyCents(upcomingMonth.totalCents)}</dd></div></dl>
+              <p className="finance-variable-note">Previsão com preços e fretes variáveis. Os valores finais serão confirmados a cada ciclo.</p>
+            </section>
             {monthCharges.length ? (
               <>
                 <ol className="finance-charges">
@@ -72,6 +79,7 @@ export function RecurringFinance() {
                       <div className="finance-charge-date"><CalendarDays size={18} /><span>Entrega de referência<strong>{dateLabel(charge.date)}</strong></span></div>
                       <div className="finance-charge-info"><Link href={"/minhas-assinaturas/" + charge.subscriptionId}>{charge.name} · #{charge.subscriptionId}</Link><p>{charge.frequency}</p>{charge.consolidationId && <p className="consolidation-shared-note">{charge.sharedFreight ? "Entrega reunida · frete compartilhado" : "Entrega ajustada · frete recalculado"}</p>}{charge.paymentPending && <p className="finance-payment-warning">Pagamento a regularizar</p>}</div>
                       <dl className="finance-charge-values"><div><dt>Produtos estimados</dt><dd>{moneyCents(charge.productsCents)}</dd></div><div><dt>{charge.sharedFreight ? "Parcela do frete" : "Frete estimado"}</dt><dd>{moneyCents(charge.freightCents)}</dd></div><div><dt>Total estimado</dt><dd>{moneyCents(charge.totalCents)}</dd></div></dl>
+                      <p className="finance-variable-note finance-charge-note">Preços e fretes estimados, sujeitos a variação nesta cobrança.</p>
                     </li>
                   ))}
                 </ol>

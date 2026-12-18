@@ -57,15 +57,18 @@ export function projectRecurringCosts(subscriptions: Subscription[], today: stri
   });
   charges.sort((a, b) => a.date.localeCompare(b.date) || a.subscriptionId.localeCompare(b.subscriptionId) || a.frequency.localeCompare(b.frequency));
   const months = calendar.map((month) => monthCosts(charges, month));
+  const upcomingCharges = charges.filter((charge) => charge.date >= today);
+  const upcomingMonths = calendar.map((month) => monthCosts(upcomingCharges, month));
   return {
     today,
     monthStart,
     monthEnd,
     horizonEnd,
     months,
+    upcomingMonths,
     rows,
     charges,
-    upcomingCharges: charges.filter((charge) => charge.date >= today),
+    upcomingCharges,
     monthlyCount: months[0].count,
     productsCents: months[0].productsCents,
     freightCents: months[0].freightCents,

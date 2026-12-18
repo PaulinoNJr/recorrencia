@@ -102,7 +102,7 @@ for (const source of ["cart", "catalog"] as const) {
     await search.fill("leite");
     const results = page.locator("#subscription-search-results");
     // The cart has 3 units; this selection starts independently at 1.
-    await results.getByRole("button", { name: "Eu quero!" }).click();
+    await results.getByRole("button", { name: "Adicionar à recorrência" }).click();
     await expect(results.locator("output")).toHaveText("1");
     await results.getByRole("button", { name: "Aumentar quantidade de Leite integral Shefa" }).click();
     const milk = page.locator(".subscription-product").filter({ has: page.getByRole("checkbox", { name: "Incluir Leite integral Shefa na compra recorrente" }) });
@@ -122,7 +122,7 @@ for (const source of ["cart", "catalog"] as const) {
     await milk.getByRole("button", { name: "Remover Leite integral Shefa da lista" }).click();
     await expect(milk).toHaveCount(0);
     await search.fill("feijao");
-    await results.getByRole("button", { name: "Eu quero!" }).click();
+    await results.getByRole("button", { name: "Adicionar à recorrência" }).click();
     await results.getByRole("button", { name: "Aumentar quantidade de Feijão carioca Broto Legal" }).click();
     await page.reload();
     saved = await page.evaluate(() => JSON.parse(localStorage.getItem("covabra-prototype-v1")!));

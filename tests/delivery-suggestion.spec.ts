@@ -80,7 +80,7 @@ for (const choice of ["accept", "keep", "custom"] as const) {
     await page.getByRole("button", { name: "Continuar para pagamento", exact: true }).click();
     await expect(page).toHaveURL("/assinatura/pagamento");
     await page.reload();
-    await expect(page.getByRole("heading", { name: "Pagamento da compra recorrente", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Pagamento da sua recorrência", exact: true })).toBeVisible();
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("covabra-prototype-v1")!));
     expect(saved.cart).toEqual(original.cart);
     expect(saved.purchase).toEqual(original.purchase);

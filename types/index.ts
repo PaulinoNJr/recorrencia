@@ -1,6 +1,19 @@
 export type Frequency =
   "Semanal" | "Quinzenal" | "Mensal";
 export type Status = "Ativa" | "Pausada" | "Cancelada";
+export type CancellationReasonCode = "price" | "freight" | "excess" | "no-need" | "products" | "delivery" | "other" | "not-informed";
+export type RetentionEvent =
+  | { id: string; type: "cancellation"; occurredAt: string; reasonCode: CancellationReasonCode; comment?: string }
+  | { id: string; type: "reactivation"; occurredAt: string };
+export interface RetentionTracking {
+  startedAt: string;
+  initialStatus: Status;
+  events: RetentionEvent[];
+}
+export interface CancellationInput {
+  reasonCode: CancellationReasonCode;
+  comment?: string;
+}
 export interface Product {
   id: string;
   name: string;
@@ -49,6 +62,7 @@ export interface RecurringPurchaseOptions {
   cpf?: string;
 }
 export interface Subscription extends RecurringPurchaseOptions {
+  retention?: RetentionTracking;
   originId?: string;
   cycleDeliveries?: CycleDeliveries;
   id: string;

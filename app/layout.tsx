@@ -8,6 +8,8 @@ import "./mobile.css";
 import "./mobile-storefront.css";
 import "./finance.css";
 import "./subscription-name.css";
+import "./retention.css";
+import "./recurrence-setup.css";
 export const metadata: Metadata = {
   title: "Covabra | Compras que acompanham sua rotina",
   description:

@@ -34,7 +34,7 @@ test("cliente aprende e escolhe os produtos da compra recorrente", async ({
   );
   await expect(page.getByRole("checkbox").first()).toBeChecked();
   await expect(
-    page.getByRole("heading", { name: "Monte sua compra recorrente" }),
+    page.getByRole("heading", { name: "Configure sua recorrência" }),
   ).toBeVisible();
   await page.goto("/recorrencias");
   await page

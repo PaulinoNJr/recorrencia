@@ -20,15 +20,15 @@ import {
   Settings2,
   Trash2,
   Pencil,
+  XCircle,
 } from "lucide-react";
 import { useStore } from "./store";
 import { SubscriptionAccountNav } from "./subscription-account-nav";
-import { SubscriptionNameField } from "./subscription-name-field";
+import { SubscriptionRename } from "./subscription-rename";
 import { UpcomingDeliveries } from "./upcoming-deliveries";
 import { DeliveryConsolidationOptions } from "./delivery-consolidation";
 import { deliveryDates, planRecurringDeliveries, recurringFreightCents } from "@/lib/recurring-deliveries";
 import { deliveryReviewHref } from "@/lib/pre-delivery";
-import { resolveSubscriptionName } from "@/lib/subscription-name";
 import { Breadcrumb } from "./shell";
 import { Badge, Button, EmptyState, Modal, PageHeading, Summary } from "./ui";
 import { ItemList, ProductEditor } from "./products";
@@ -36,12 +36,18 @@ import { AddressChoices, DeliveryOptions, PaymentChoices } from "./choices";
 import { dateLabel, money, total, addDays, nextCycle } from "@/lib/utils";
 import { productById } from "@/data/products";
 import { saoPauloToday, firstDeliveryWindow, validSubscriptionDelivery } from "@/lib/delivery-date";
-import { SubscriptionItem } from "@/types";
+import { CancellationReasonCode, Status, SubscriptionItem } from "@/types";
+import { CANCELLATION_REASONS, cancellationReasonLabel } from "@/lib/retention";
 import {
   subscriptionCycles,
   firstCycle,
   cycleEstimate,
 } from "@/lib/subscription-cycles";
+const statusDescription: Record<Status, string> = {
+  Ativa: "Recebimentos programados. Você pode pular uma entrega, pausar ou cancelar.",
+  Pausada: "Recebimentos interrompidos temporariamente. Reative para voltar a receber.",
+  Cancelada: "Sem novos recebimentos ou cobranças. Produtos e histórico preservados para reativação.",
+};
 export function SubscriptionList() {
   const { state, ready, setState } = useStore();
   const [filter, setFilter] = useState("Todas");
@@ -69,7 +75,7 @@ export function SubscriptionList() {
       />
       <PageHeading
         title="Minhas compras recorrentes"
-        description="Os essenciais da sua casa, sempre no seu tempo."
+        description="Suas recorrências, organizadas por nome e endereço."
         action={
           <Link className="btn primary" href="/assinatura/configurar" onClick={() => {
             setState((current) => ({
@@ -100,8 +106,8 @@ export function SubscriptionList() {
         <div>
           <h2>Menos lembretes. Mais tempo para você.</h2>
           <p>
-            Acompanhe suas entregas e ajuste suas compras conforme a vida
-            acontece.
+            Para endereços diferentes, mantenha recorrências separadas. Use nomes como
+            “Casa · Café da manhã” e “Trabalho · Reposição” para diferenciá-las.
           </p>
         </div>
         <span>
@@ -141,25 +147,29 @@ export function SubscriptionList() {
         <div className="loading">Carregando suas compras recorrentes…</div>
       ) : visible.length ? (
         <div className="subscription-grid">
-          {visible.flatMap((s) => subscriptionCycles(s.items, s.date, s.period, s.cycleDeliveries).map((cycle) => (
+          {visible.flatMap((s) => subscriptionCycles(s.items, s.date, s.period, s.cycleDeliveries).map((cycle) => {
+            const address = state.addresses.find((item) => item.id === s.addressId);
+            const upcoming = nextDelivery(s.id, cycle.frequency);
+            const nextAddress = upcoming && upcoming.addressId !== s.addressId ? state.addresses.find((item) => item.id === upcoming.addressId) : undefined;
+            return (
             <article className="panel subscription-card" key={`${s.id}-${cycle.frequency}`} aria-label={`Compra recorrente #${s.id} · ${cycle.frequency}`}>
               <div className="section-title">
                 <span className="subscription-number">COMPRA RECORRENTE #{s.id}</span>
                 <Badge status={s.status} />
               </div>
-              <p className="subscription-status-description">{
-                s.status === "Ativa" ? "Recebimentos programados."
-                : s.status === "Pausada" ? "Recebimentos interrompidos temporariamente."
-                : "Sem novos recebimentos. Você pode reativar quando quiser."
-              }</p>
-              <h2>{s.name}</h2>
+              <p className="subscription-status-description">{statusDescription[s.status]}</p>
+              <div className="subscription-card-name"><h2>{s.name}</h2><SubscriptionRename subscription={s} contextual /></div>
+              <section className="subscription-card-address" aria-label="Endereço da recorrência">
+                <MapPin size={18} />
+                <div><h3>Endereço padrão · {address?.label}</h3><p>{address?.street}<br />{address?.city}</p>{nextAddress && <p className="subscription-address-exception"><strong>Somente na próxima entrega:</strong> {nextAddress.label} · {nextAddress.street}</p>}</div>
+              </section>
               <h3 className="subscription-cycle-frequency">{cycle.frequency}</h3>
               <p className="subscription-cycle-count">{(nextDelivery(s.id, cycle.frequency)?.items ?? cycle.items).length} {(nextDelivery(s.id, cycle.frequency)?.items ?? cycle.items).length === 1 ? "produto" : "produtos"}</p>
               <div className="subscription-cycle-products"><ItemList items={nextDelivery(s.id, cycle.frequency)?.items ?? cycle.items} recurring={false} /></div>
               {s.paymentStatus === "Recusado" && (
                 <div className="inline-alert">
                   <AlertTriangle size={15} />
-                  Atualize o cartão para continuar recebendo.
+                  {s.status === "Ativa" ? "Atualize o cartão para continuar recebendo." : "Há uma pendência de pagamento registrada."}
                 </div>
               )}
               {s.status === "Pausada" && (
@@ -175,20 +185,22 @@ export function SubscriptionList() {
                   </strong>
                 </div>
                 <div>
-                  <span>Valor estimado</span>
+                  <span>{s.status === "Ativa" ? "Valor estimado" : "Cobranças programadas"}</span>
                   <strong>
-                    {money((nextDelivery(s.id, cycle.frequency)?.totalCents ?? Math.round(total(cycle.items) * 100) + recurringFreightCents(Math.round(total(cycle.items) * 100))) / 100)}
+                    {s.status === "Ativa" ? money((nextDelivery(s.id, cycle.frequency)?.totalCents ?? Math.round(total(cycle.items) * 100) + recurringFreightCents(Math.round(total(cycle.items) * 100))) / 100) : s.status === "Pausada" ? "Em pausa" : "Nenhuma"}
                   </strong>
                 </div>
               </div>
               {nextDelivery(s.id, cycle.frequency)?.consolidationId && <p className="consolidation-shared-note">{nextDelivery(s.id, cycle.frequency)?.sharedFreight ? "Entrega reunida · inclui parcela do frete compartilhado." : "Entrega ajustada · frete recalculado."}</p>}
               {s.status === "Ativa" && <UpcomingDeliveries cycles={[cycle]} from={saoPauloToday()} datesByFrequency={deliveryDates(planned, s.id)} />}
               {s.status === "Ativa" && nextDelivery(s.id, cycle.frequency) && <Link className="text-action pre-delivery-card-link" href={deliveryReviewHref(nextDelivery(s.id, cycle.frequency)!)}>Revisar próxima entrega</Link>}
+              {s.status !== "Ativa" && <Link className="btn secondary subscription-reactivate-link" href={"/minhas-assinaturas/" + s.id + "#acoes-assinatura"}><Repeat2 size={17} /> Reativar</Link>}
               <Link className="card-link" href={"/minhas-assinaturas/" + s.id}>
                 Ver detalhes <ArrowRight size={17} />
               </Link>
             </article>
-          )))}
+            );
+          }))}
         </div>
       ) : (
         <EmptyState
@@ -205,7 +217,7 @@ export function SubscriptionList() {
   );
 }
 type Action =
-  "pause" | "skip" | "cancel" | "reactivate" | "clear-history" | "rename" | "payment" | "delivery" | "substitute" | null;
+  "pause" | "skip" | "cancel" | "reactivate" | "clear-history" | "payment" | "delivery" | "substitute" | null;
 export function SubscriptionDetail({
   id,
   operation = false,
@@ -233,8 +245,8 @@ export function SubscriptionDetail({
     date: "",
     period: "",
   });
-  const [reason, setReason] = useState("");
-  const [editedName, setEditedName] = useState<string | undefined>(undefined);
+  const [reason, setReason] = useState<CancellationReasonCode>("not-informed");
+  const [cancellationComment, setCancellationComment] = useState("");
   const [historyAcknowledged, setHistoryAcknowledged] = useState(false);
   const [reactivation, setReactivation] = useState({ date: "", period: "08h às 12h" });
   if (!ready) return <main className="container loading">Carregando…</main>;
@@ -253,19 +265,17 @@ export function SubscriptionDetail({
     s.period,
     s.cycleDeliveries,
   );
+  const planned = planRecurringDeliveries(state.subscriptions, saoPauloToday(), undefined, undefined, state.deliveryConsolidations, state.deliveryAdjustments);
   const nextCycles = groupedCycles.map((cycle) => ({
     ...cycle,
-    date: nextCycle(cycle.items, cycle.date),
+    date: nextCycle(cycle.items, planned.find((delivery) => delivery.subscriptionId === id && delivery.frequency === cycle.frequency)?.scheduledDate ?? cycle.date),
   }));
-  const planned = planRecurringDeliveries(state.subscriptions, saoPauloToday(), undefined, undefined, state.deliveryConsolidations, state.deliveryAdjustments);
   const nextDeliveries = groupedCycles.map((cycle) => planned.find((delivery) => delivery.subscriptionId === id && delivery.frequency === cycle.frequency)).filter((delivery) => delivery !== undefined);
   const nextDelivery = [...nextDeliveries].sort((a, b) => a.date.localeCompare(b.date))[0];
   const address = state.addresses.find((a) => a.id === (nextDelivery?.addressId ?? s.addressId));
   const card = state.payments.find((p) => p.id === (nextDelivery?.paymentId ?? s.paymentId));
   const actualDate = nextDelivery?.date ?? s.date;
-  const skippedDate = s.cycleDeliveries
-    ? firstCycle(nextCycles).date
-    : nextCycle(s.items, s.date);
+  const skippedDate = firstCycle(nextCycles)?.date ?? nextCycle(s.items, s.date);
   const unavailable = s.items.find(
     (i) =>
       productById(i.productId).stock === 0 && !i.substituteId && !i.skipOnce,
@@ -274,6 +284,7 @@ export function SubscriptionDetail({
   const save = (
     patch: Parameters<typeof updateSubscription>[1],
     message: string,
+    cancellation?: Parameters<typeof updateSubscription>[3],
   ) => {
     if (selectedCycle && original) {
       const items = patch.items ? [
@@ -288,10 +299,19 @@ export function SubscriptionDetail({
         },
       };
       const next = firstCycle(subscriptionCycles(items, original.date, original.period, cycleDeliveries));
-      updateSubscription(id, { ...patch, items, cycleDeliveries, date: next.date, period: next.period }, message);
-    } else updateSubscription(id, patch, message);
+      updateSubscription(id, { ...patch, items, cycleDeliveries, date: next.date, period: next.period }, message, cancellation);
+    } else updateSubscription(id, patch, message, cancellation);
     setAction(null);
     notify(`“${patch.name ?? s.name}”: ${message}`);
+  };
+  const reactivate = () => {
+    const date = nextCycle(s.items, saoPauloToday());
+    if (s.status === "Pausada") {
+      save({ status: "Ativa", pausedUntil: undefined, date }, "Compra recorrente reativada com sucesso. Próxima entrega prevista para " + dateLabel(date) + ".");
+    } else if (s.status === "Cancelada") {
+      setReactivation({ date, period: s.period });
+      setAction("reactivate");
+    }
   };
   return (
     <main className="container">
@@ -307,15 +327,22 @@ export function SubscriptionDetail({
       <PageHeading
         title={"Compra recorrente #" + id}
         description={s.name + (selectedCycle ? " · " + selectedCycle.frequency : "")}
-        action={<div className="subscription-heading-actions"><Badge status={s.status} /><Button variant="secondary" onClick={() => { setEditedName(s.name); setAction("rename"); }}><Pencil size={16} /> Editar nome</Button></div>}
+        action={<Badge status={s.status} />}
       />
+      <nav className="subscription-primary-actions" id="acoes-assinatura" aria-label="Ações principais da assinatura">
+        {!locked && <Link className={"btn " + (s.status === "Ativa" ? "primary" : "secondary")} href={"/minhas-assinaturas/" + id + "/editar" + cycleQuery}><Pencil size={18} /> Editar</Link>}
+        {!locked && <button className="btn secondary" type="button" aria-label="Pular próxima entrega" disabled={s.status !== "Ativa"} onClick={() => setAction("skip")}><SkipForward size={18} /> Pular próxima</button>}
+        {s.status === "Ativa" ? <button className="btn secondary" type="button" aria-label="Pausar compra recorrente" onClick={() => setAction("pause")}><Pause size={18} /> Pausar</button> : <button className="btn primary" type="button" aria-label="Reativar compra recorrente" onClick={reactivate}><Repeat2 size={18} /> Reativar</button>}
+        {!locked && <button className="btn secondary subscription-cancel-primary" type="button" aria-label="Cancelar compra recorrente" onClick={() => { setReason("not-informed"); setCancellationComment(""); setAction("cancel"); }}><XCircle size={18} /> Cancelar</button>}
+      </nav>
+      {s.status === "Ativa" && <div className="notice subscription-state-notice" role="region" aria-label="Estado da assinatura"><Check size={22} /><span><strong>Assinatura ativa</strong><br />{statusDescription.Ativa}</span></div>}
       {s.paymentStatus === "Recusado" && (
         <div className="notice danger-notice">
           <AlertTriangle />
           <span>
             <strong>Não conseguimos aprovar seu pagamento.</strong>
             <br />
-            Atualize o cartão para que sua próxima entrega siga como planejado.
+            {s.status === "Ativa" ? "Atualize o cartão para que sua próxima entrega siga como planejado." : `Há uma pendência de pagamento registrada. A assinatura permanece ${s.status.toLocaleLowerCase("pt-BR")}.`}
           </span>
           <Button
             variant="secondary"
@@ -329,37 +356,21 @@ export function SubscriptionDetail({
         </div>
       )}
       {s.status === "Pausada" && (
-        <div className="notice warning-notice">
+        <div className="notice warning-notice" role="region" aria-label="Estado da assinatura">
           <Pause />
           <span>
-            Compra recorrente pausada até {dateLabel(s.pausedUntil || s.date)}. Nenhuma
-            nova cobrança será realizada durante a pausa.
+            <strong>Assinatura pausada até {dateLabel(s.pausedUntil || s.date)}.</strong><br />
+            Entregas e cobranças interrompidas temporariamente. Seus produtos e histórico estão preservados. Você pode reativar antes da retomada prevista.
           </span>
-          <Button
-            variant="secondary"
-            onClick={() => {
-              const date = nextCycle(s.items, saoPauloToday());
-              save(
-                { status: "Ativa", pausedUntil: undefined, date },
-                "Compra recorrente reativada com sucesso. Próxima entrega prevista para " + dateLabel(date) + ".",
-              );
-            }}
-          >
-            Reativar compra recorrente
-          </Button>
         </div>
       )}
       {s.status === "Cancelada" && (
-        <div className="notice canceled-notice">
+        <div className="notice canceled-notice" role="region" aria-label="Estado da assinatura">
           <Repeat2 />
           <span>
             <strong>Cancelada: sem novas cobranças ou entregas.</strong><br />
             Seus produtos, preferências e histórico estão preservados. Reative quando quiser voltar a receber.
           </span>
-          <Button onClick={() => {
-            setReactivation({ date: nextCycle(s.items, saoPauloToday()), period: s.period });
-            setAction("reactivate");
-          }}>Reativar compra recorrente</Button>
         </div>
       )}
       <div className="detail-overview">
@@ -375,9 +386,9 @@ export function SubscriptionDetail({
         <div>
           <Repeat2 />
           <span>
-            Valor estimado
+            {s.status === "Ativa" ? "Valor estimado" : "Cobranças programadas"}
             <strong>
-              {money(
+              {s.status !== "Ativa" ? s.status === "Pausada" ? "Em pausa" : "Nenhuma" : money(
                 nextDeliveries.length ? nextDeliveries.reduce((sum, delivery) => sum + delivery.totalCents, 0) / 100 : s.cycleDeliveries
                   ? cycleEstimate(groupedCycles)
                   : total(s.items) + recurringFreightCents(Math.round(total(s.items) * 100)) / 100,
@@ -411,7 +422,7 @@ export function SubscriptionDetail({
                     : "Tudo no seu tempo"}
               </span>
             </div>
-            {s.cycleDeliveries && groupedCycles.length > 1 && (
+            {s.status === "Ativa" && s.cycleDeliveries && groupedCycles.length > 1 && (
               <div className="saved-cycle-list">
                 {groupedCycles.map((cycle) => (
                   <p key={cycle.frequency}>
@@ -424,7 +435,7 @@ export function SubscriptionDetail({
             {nextDelivery?.consolidationId && <p className="consolidation-shared-note">{nextDelivery.sharedFreight ? "Entrega reunida" : "Entrega ajustada"} em {dateLabel(actualDate)} · {nextDelivery.period}. {nextDelivery.sharedFreight ? "O valor inclui sua parcela do frete compartilhado." : "O frete foi recalculado para esta recorrência."}</p>}
             {s.status === "Ativa" && <UpcomingDeliveries cycles={groupedCycles} from={saoPauloToday()} datesByFrequency={deliveryDates(planned, id)} />}
             {nextDelivery && <Link className="btn secondary pre-delivery-card-link" href={deliveryReviewHref(nextDelivery)}>Abrir central pré-entrega</Link>}
-            <div className="cycle-steps">
+            {s.status === "Ativa" && <><div className="cycle-steps">
               {[
                 [Check, "Revisão dos produtos", -5],
                 [Settings2, "Período para alterações", -3],
@@ -450,9 +461,10 @@ export function SubscriptionDetail({
             <p className="cycle-note">
               Você pode ajustar seus produtos até{" "}
               {dateLabel(addDays(actualDate, -3))}, antes da cobrança.
-            </p>
+            </p></>}
+            {s.status !== "Ativa" && <p className="cycle-note">{s.status === "Pausada" ? "As entregas e cobranças estão em pausa. Reative para voltar a receber seus produtos." : "Este ciclo está cancelado. Novas entregas e cobranças dependem da reativação."}</p>}
           </section>
-          {unavailable && !locked && (
+          {unavailable && s.status === "Ativa" && (
             <div className="availability panel">
               <AlertTriangle size={23} />
               <div>
@@ -518,7 +530,7 @@ export function SubscriptionDetail({
                       setAction("delivery");
                     }}
                   >
-                    Alterar
+                    Alterar entrega
                   </button>
                 )}
               </div>
@@ -543,7 +555,7 @@ export function SubscriptionDetail({
                       setAction("payment");
                     }}
                   >
-                    Alterar
+                    Alterar pagamento
                   </button>
                 )}
               </div>
@@ -555,7 +567,7 @@ export function SubscriptionDetail({
                 <br />
                 Validade {card?.expiry}
               </p>
-              <p className="muted">Cobrança automática a cada ciclo.</p>
+              <p className="muted">{s.status === "Ativa" ? "Cobrança automática a cada ciclo." : "Cartão salvo. Novas cobranças dependem da reativação."}</p>
             </section>
           </div>
           {operation && (
@@ -575,65 +587,16 @@ export function SubscriptionDetail({
           )}
         </div>
         <aside className="panel management">
-          <h2>Sua compra recorrente, seu jeito</h2>
-          <p>Ajuste sempre que sua rotina mudar.</p>
+          <h2>Configurações da recorrência</h2>
+          <p>Nome e frequência dos próximos ciclos.</p>
+          <SubscriptionRename subscription={s} />
           {!locked && (
             <>
-              <Link href={"/minhas-assinaturas/" + id + "/editar" + cycleQuery}>
-                <Package size={18} />
-                Editar produtos
-                <ChevronRight size={15} />
-              </Link>
               <Link href={"/minhas-assinaturas/" + id + "/editar" + cycleQuery}>
                 <Repeat2 size={18} />
                 Alterar frequência
                 <ChevronRight size={15} />
               </Link>
-              <button
-                onClick={() => {
-                  setDelivery({
-                    addressId: s.addressId,
-                    date: s.date,
-                    period: s.period,
-                  });
-                  setAction("delivery");
-                }}
-              >
-                <Truck size={18} />
-                Alterar entrega
-                <ChevronRight size={15} />
-              </button>
-              <button
-                onClick={() => {
-                  setPayment(s.paymentId);
-                  setAction("payment");
-                }}
-              >
-                <CreditCard size={18} />
-                Alterar pagamento
-                <ChevronRight size={15} />
-              </button>
-              <hr />
-              <button
-                disabled={s.status === "Pausada"}
-                onClick={() => setAction("skip")}
-              >
-                <SkipForward size={18} />
-                Pular próxima entrega
-              </button>
-              <button
-                disabled={s.status === "Pausada"}
-                onClick={() => setAction("pause")}
-              >
-                <Pause size={18} />
-                Pausar compra recorrente
-              </button>
-              <button
-                className="cancel-action"
-                onClick={() => setAction("cancel")}
-              >
-                Cancelar compra recorrente
-              </button>
             </>
           )}
           <div className="notice">
@@ -643,7 +606,8 @@ export function SubscriptionDetail({
           {locked && (
             <details className="subscription-advanced">
               <summary>Opções avançadas</summary>
-              <p>Excluir o histórico é uma ação permanente. A compra recorrente continuará cancelada e poderá ser reativada.</p>
+              <p>Limpeza excepcional de registros. O cancelamento já interrompeu as próximas entregas e cobranças e preservou seu histórico.</p>
+              <p>Excluir o histórico é uma ação permanente. Os produtos e a possibilidade de reativação são mantidos.</p>
               <button type="button" className="history-delete-action" disabled={!s.history.length && !s.events.length} onClick={() => {
                 setHistoryAcknowledged(false);
                 setAction("clear-history");
@@ -661,7 +625,6 @@ export function SubscriptionDetail({
               cancel: "Cancelar compra recorrente?",
               reactivate: "Reativar compra recorrente?",
               "clear-history": "Excluir histórico?",
-              rename: "Editar nome da compra recorrente",
               payment: "Alterar pagamento",
               delivery: "Alterar entrega",
               substitute: "Um substituto para seu café",
@@ -669,22 +632,6 @@ export function SubscriptionDetail({
           }
           onClose={() => setAction(null)}
         >
-          {action === "rename" && (
-            <>
-              <SubscriptionNameField compact name={editedName} items={s.items} onChange={setEditedName} />
-              <div className="modal-actions">
-                <Button variant="secondary" onClick={() => setAction(null)}>Voltar sem salvar</Button>
-                <Button onClick={() => {
-                  const name = resolveSubscriptionName(editedName, s.items);
-                  if (name !== s.name) {
-                    updateSubscription(id, { name }, `Nome alterado de “${s.name}” para “${name}”.`);
-                    notify(`“${name}”: nome atualizado com sucesso.`);
-                  }
-                  setAction(null);
-                }}>Salvar nome</Button>
-              </div>
-            </>
-          )}
           {action === "reactivate" && (
             <>
               <p>A próxima entrega foi calculada a partir de hoje, conforme a frequência já selecionada. Confira a data e o período para voltar a receber os mesmos produtos e quantidades. Seu histórico será mantido.</p>
@@ -707,6 +654,7 @@ export function SubscriptionDetail({
           {action === "clear-history" && locked && (
             <>
               <p>Os registros de ciclos e atividades desta compra recorrente serão excluídos permanentemente. Seus produtos e configurações serão mantidos.</p>
+              <p>Os registros estruturados de cancelamento e reativação usados nos indicadores serão preservados.</p>
               <label className="history-delete-confirmation"><input type="checkbox" checked={historyAcknowledged} onChange={(event) => setHistoryAcknowledged(event.target.checked)} /> Entendo que o histórico excluído não poderá ser recuperado.</label>
               <div className="modal-actions">
                 <Button variant="secondary" onClick={() => setAction(null)}>Manter histórico</Button>
@@ -778,7 +726,7 @@ export function SubscriptionDetail({
               </p>
               <div className="skip-dates">
                 <div>
-                  Entrega atual<strong>{dateLabel(s.date)}</strong>
+                  Entrega atual<strong>{dateLabel(actualDate)}</strong>
                 </div>
                 <ArrowRight />
                 <div>
@@ -822,24 +770,19 @@ export function SubscriptionDetail({
                 novas cobranças. Seus produtos e histórico serão mantidos,
                 e você poderá reativar quando quiser.
               </p>
-              <label>
-                Quer nos contar o motivo? (opcional)
-                <select
-                  value={reason}
-                  onChange={(e) => setReason(e.target.value)}
-                >
-                  <option value="">Selecione, se desejar</option>
-                  {[
-                    "Preço",
-                    "Não preciso mais",
-                    "Problema com produtos",
-                    "Problema com entrega",
-                    "Outro",
-                  ].map((r) => (
-                    <option key={r}>{r}</option>
-                  ))}
-                </select>
+              <label htmlFor="cancellation-reason">
+                Motivo do cancelamento (opcional)
               </label>
+              <select
+                  id="cancellation-reason"
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value as CancellationReasonCode)}
+                >
+                  {CANCELLATION_REASONS.map((r) => (
+                    <option key={r.code} value={r.code}>{r.label}</option>
+                  ))}
+              </select>
+              <label>Quer acrescentar algo? (opcional)<textarea rows={3} maxLength={500} value={cancellationComment} onChange={(event) => setCancellationComment(event.target.value)} /></label>
               <div className="modal-actions">
                 <Button variant="secondary" onClick={() => setAction(null)}>
                   Manter compra recorrente
@@ -849,8 +792,8 @@ export function SubscriptionDetail({
                   onClick={() =>
                     save(
                       { status: "Cancelada", pausedUntil: undefined },
-                      "Compra recorrente cancelada." +
-                        (reason ? " Motivo: " + reason : ""),
+                      "Compra recorrente cancelada. Motivo: " + cancellationReasonLabel(reason) + ".",
+                      { reasonCode: reason, comment: cancellationComment },
                     )
                   }
                 >

@@ -5,6 +5,7 @@ import { Breadcrumb } from "./shell";
 import { PageHeading, Badge } from "./ui";
 import { money, total, dateLabel } from "@/lib/utils";
 import { subscriptionCycles, cycleEstimate } from "@/lib/subscription-cycles";
+import { RetentionDashboard } from "./retention-dashboard";
 export function Operation() {
   const { state } = useStore();
   const subscriptions = state.subscriptions;
@@ -28,7 +29,7 @@ export function Operation() {
       subscriptions.filter((s) => s.status === "Pausada").length,
     ],
     [
-      "Cancelamentos",
+      "Recorrências canceladas agora",
       subscriptions.filter((s) => s.status === "Cancelada").length,
     ],
   ];
@@ -48,6 +49,7 @@ export function Operation() {
           </div>
         ))}
       </div>
+      <RetentionDashboard />
       <section className="panel ops-table">
         <div className="ops-row table-header">
           <span>CLIENTE</span>

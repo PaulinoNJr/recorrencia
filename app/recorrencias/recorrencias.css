@@ -1,6 +1,6 @@
 ﻿.recurrence-landing { background: #fff; padding-bottom: 28px; }
 .recurrence-container { max-width: var(--storefront-content-width); margin: auto; padding: 0 20px; }
-.recurrence-overview { display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; gap: 48px; padding: 32px 40px; border: 1px solid #e2e8ee; border-radius: 20px; background: linear-gradient(110deg, #f3f7ed, #fff 65%); }
+.recurrence-overview { display: grid; grid-template-columns: 1.1fr 1fr; align-items: start; gap: 48px; padding: 32px 40px; border: 1px solid #e2e8ee; border-radius: 20px; background: linear-gradient(110deg, #f3f7ed, #fff 65%); }
 .recurrence-signature { display: flex; align-items: center; gap: 9px; color: #15296c; font-size: 12px; font-weight: 700; letter-spacing: 1px; }
 .recurrence-intro h1 { margin: 18px 0 14px; color: #15296c; font-size: clamp(28px, 2.8vw, 40px); line-height: 1.16; letter-spacing: -1px; }
 .recurrence-intro h1 span { color: var(--brand-primary); }
@@ -10,10 +10,16 @@
 .recurrence-actions > a { display: inline-flex; align-items: center; min-height: 44px; color: var(--brand-primary); font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
 .recurrence-control { display: flex; align-items: center; gap: 6px; margin-top: 15px; color: var(--text-secondary); font-size: 13px; line-height: 1.4; }
 .recurrence-control svg { color: var(--brand-primary); flex-shrink: 0; }
+.recurrence-confirmation { display: flex; align-items: flex-start; gap: 10px; max-width: 480px; padding: 12px 14px; margin-top: 16px; border: 1px solid #c7dfce; border-radius: 10px; background: #eff7ed; }
+.recurrence-confirmation > svg { flex-shrink: 0; margin-top: 2px; color: var(--brand-primary); }
+.recurrence-confirmation p { font-size: 13px; line-height: 1.6; color: var(--text-primary); }
+.recurrence-confirmation strong { font-weight: 600; }
 .recurrence-guide h2 { color: #15296c; font-size: 21px; margin-bottom: 8px; }
-.recurrence-guide ol { list-style: none; padding: 0; margin: 0; }
-.recurrence-guide li { display: flex; align-items: center; gap: 16px; padding: 13px 0; }
+.recurrence-guide ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; list-style: none; padding: 0; margin: 0; }
+.recurrence-guide li { display: flex; align-items: flex-start; gap: 12px; padding: 13px 0; }
 .recurrence-guide li + li { border-top: 1px solid #e6ebe2; }
+.recurrence-guide li:nth-child(2) { border-top: 0; }
+.recurrence-guide li > div { min-width: 0; }
 .recurrence-step-icon { position: relative; display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; border-radius: 12px; background: #eaf2e3; color: var(--brand-primary); }
 .recurrence-step-icon small { position: absolute; top: -5px; left: -5px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: #15296c; color: white; font-size: 11px; font-weight: 700; }
 .recurrence-guide h3 { font-size: 16px; color: #15296c; margin-bottom: 4px; }

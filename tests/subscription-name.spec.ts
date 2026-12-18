@@ -39,6 +39,15 @@ test("nome automatico pode ser personalizado, revisado e visto no painel e finan
   await milk.getByRole("checkbox").check();
   await milk.getByRole("button", { name: "Aumentar quantidade" }).click();
   await expect(name).toHaveValue("Café da manhã");
+  const suggestions = page.getByRole("group", { name: "Sugestões de nome", exact: true });
+  await expect(suggestions.getByRole("button")).toHaveCount(3);
+  await suggestions.getByRole("button", { name: "Essenciais da casa", exact: true }).click();
+  await paper.getByRole("checkbox").check();
+  await expect(name).toHaveValue("Essenciais da casa");
+  await paper.getByRole("checkbox").uncheck();
+  await page.getByRole("button", { name: "Usar nome automático", exact: true }).click();
+  await expect(name).toHaveValue("Café da manhã");
+  await expect(suggestions.getByRole("button", { name: "Café da manhã", exact: true })).toHaveAttribute("aria-pressed", "true");
   await name.fill("Compras da família");
   await paper.getByRole("checkbox").check();
   await expect(name).toHaveValue("Compras da família");
@@ -69,6 +78,48 @@ test("nome automatico pode ser personalizado, revisado e visto no painel e finan
   await page.goto("/minhas-assinaturas");
   await page.getByRole("link", { name: "Nova compra recorrente", exact: true }).click();
   await expect(name).toHaveValue("Essenciais da casa");
+});
+
+test("nome pode ser editado no painel e identifica aviso e financeiro sem alterar a compra", async ({ page }, testInfo) => {
+  await page.clock.install({ time: new Date("2026-11-23T15:00:00Z") });
+  const seed = initialState();
+  seed.subscriptions = [{ ...seed.subscriptions[0], name: "  ", date: "2026-11-25", items: [{ productId: "leite", quantity: 2, frequency: "Semanal" }] }];
+  await page.addInitScript((state) => {
+    if (!localStorage.getItem("covabra-prototype-v1")) localStorage.setItem("covabra-prototype-v1", JSON.stringify(state));
+  }, seed);
+  await page.goto("/minhas-assinaturas");
+  const card = page.getByRole("article", { name: /Compra recorrente #00124/ });
+  await expect(card.getByRole("heading", { name: "Café da manhã", exact: true })).toBeVisible();
+  const before = await page.evaluate(() => JSON.parse(localStorage.getItem("covabra-prototype-v1")!));
+  const edit = card.getByRole("button", { name: /^Editar nome de / });
+  const dialog = page.getByRole("dialog");
+  const name = dialog.getByLabel("Nome da compra recorrente", { exact: true });
+  await edit.click();
+  await dialog.getByRole("group", { name: "Sugestões de nome" }).getByRole("button", { name: "Essenciais da casa", exact: true }).click();
+  await expect(name).toHaveValue("Essenciais da casa");
+  await dialog.getByRole("button", { name: "Voltar sem salvar" }).click();
+  await expect(card.getByRole("heading", { name: "Café da manhã", exact: true })).toBeVisible();
+  await edit.click();
+  await name.fill("  Café   da família  ");
+  if (testInfo.project.name === "mobile") await page.setViewportSize({ width: 320, height: 740 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+  await page.screenshot({ path: "test-results/" + testInfo.project.name + "-nome-no-painel.png" });
+  await dialog.getByRole("button", { name: "Salvar nome" }).click();
+  await expect(card.getByRole("heading", { name: "Café da família", exact: true })).toBeVisible();
+  const notice = page.getByRole("complementary", { name: "Aviso de próxima entrega" });
+  await expect(notice.locator("strong")).toHaveText("Café da família: sua próxima entrega está chegando");
+  await page.reload();
+  await expect(card.getByRole("heading", { name: "Café da família", exact: true })).toBeVisible();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("covabra-prototype-v1")!));
+  expect(saved.subscriptions[0].name).toBe("Café da família");
+  expect(saved.subscriptions[0].events[0]).toContain("Nome alterado");
+  expect({ ...saved, subscriptions: [{ ...saved.subscriptions[0], name: before.subscriptions[0].name, events: before.subscriptions[0].events }] }).toEqual(before);
+  await notice.getByRole("link", { name: "Abrir central pré-entrega" }).click();
+  await expect(page.locator(".page-heading")).toContainText("Café da família");
+  await page.goto("/minhas-assinaturas/financeiro");
+  await expect(page.getByRole("article", { name: "Estimativa da compra recorrente #00124", exact: true })).toContainText("Café da família");
+  await page.goto("/loja");
+  await expect(notice.locator("strong")).toContainText("Café da família");
 });
 
 test("renomear preserva estado, historico e agenda e identifica os avisos do app", async ({ page }, testInfo) => {

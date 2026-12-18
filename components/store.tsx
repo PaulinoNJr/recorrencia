@@ -15,9 +15,11 @@ import { withFakeAddresses } from "@/data/addresses";
 import { withFakeCustomer } from "@/data/customer";
 import { withFakePayments } from "@/data/payments";
 import { withIndependentSubscriptions } from "@/lib/independent-subscriptions";
-import { PrototypeState, Subscription } from "@/types";
+import { CancellationInput, PrototypeState, Subscription } from "@/types";
 import { addDays } from "@/lib/utils";
 import { migrateLegacyFrequency } from "@/lib/legacy-frequency";
+import { resolveSubscriptionName } from "@/lib/subscription-name";
+import { recordRetentionTransition, withRetentionTracking } from "@/lib/retention";
 interface Store {
   state: PrototypeState;
   setState: Dispatch<SetStateAction<PrototypeState>>;
@@ -27,6 +29,7 @@ interface Store {
     id: string,
     patch: Partial<Subscription>,
     event?: string,
+    cancellation?: CancellationInput,
   ) => void;
   reset: () => void;
   startNewExperience: () => Promise<void>;
@@ -44,9 +47,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const identified = withFakeCustomer(
         typeof action === "function" ? action(currentState.current) : action,
       );
-      const next = withIndependentSubscriptions(withFakeCustomer(withFakePayments(withFakeAddresses(
+      const next = withRetentionTracking(withIndependentSubscriptions(withFakeCustomer(withFakePayments(withFakeAddresses(
         identified,
-      ))));
+      )))));
       currentState.current = next;
       try {
         localStorage.setItem("covabra-prototype-v1", JSON.stringify(next));
@@ -79,9 +82,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
               ...subscription,
               status: (subscription.status as string) === "Pagamento recusado" ? "Ativa" : subscription.status,
               paymentStatus: (subscription.status as string) === "Pagamento recusado" ? "Recusado" : subscription.paymentStatus,
-              name: subscription.name === "Minha nova assinatura"
+              name: resolveSubscriptionName(subscription.name === "Minha nova assinatura"
                 ? "Minha nova compra recorrente"
-                : subscription.name,
+                : subscription.name, subscription.items),
               events: subscription.events.map((event) => event
                 .replace(/Assinaturas/g, "Compras recorrentes")
                 .replace(/assinaturas/g, "compras recorrentes")
@@ -109,12 +112,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     id: string,
     patch: Partial<Subscription>,
     event?: string,
+    cancellation?: CancellationInput,
   ) =>
     setState((s) => ({
       ...s,
       subscriptions: s.subscriptions.map((sub) =>
         sub.id === id
-          ? {
+          ? recordRetentionTransition(sub, {
               ...sub,
               ...(sub.cycleDeliveries && patch.date && !patch.cycleDeliveries
                 ? {
@@ -140,7 +144,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
                 : {}),
               ...patch,
               events: event ? [event, ...(patch.events ?? sub.events)] : patch.events ?? sub.events,
-            }
+            }, new Date().toISOString(), cancellation)
           : sub,
       ),
     }));
