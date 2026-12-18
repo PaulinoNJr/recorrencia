@@ -26,5 +26,5 @@
 .retention-records, .retention-measurement, .retention-method { overflow-wrap: anywhere; }
 .modal textarea { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 7px; font-size: 16px; resize: vertical; min-height: 88px; }
 .modal > #cancellation-reason { width: 100%; min-height: 44px; margin-bottom: 20px; padding: 10px; border: 1px solid var(--border); border-radius: 7px; font-size: 16px; }
-@media (max-width: 800px) { .retention-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 800px), (max-width: 1024px) and (pointer: coarse) { .retention-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 480px) { .retention-dashboard { padding: 20px 14px; } .retention-stats { grid-template-columns: minmax(0, 1fr); } }

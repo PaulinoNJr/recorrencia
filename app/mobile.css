@@ -1,5 +1,5 @@
-﻿/* Mobile presentation and touch controls shared across every route. */
-@media (max-width: 800px) {
+/* Mobile presentation and touch controls shared across every route. */
+@media (max-width: 800px), (max-width: 1024px) and (pointer: coarse) {
   main,
   main > *,
   .panel,
@@ -717,12 +717,12 @@
     display: none;
   }
 }
-@media (max-height: 500px) and (max-width: 950px) {
+@media (max-height: 500px) and (max-width: 1024px) {
   .modal {
     max-height: calc(100dvh - 16px);
   }
 }
-@media (max-width: 800px) {
+@media (max-width: 800px), (max-width: 1024px) and (pointer: coarse) {
   .section-title > button,
   .terms button,
   .management > button {
@@ -833,7 +833,7 @@
     font-size: 11px;
   }
 }
-@media (max-width: 800px) {
+@media (max-width: 800px), (max-width: 1024px) and (pointer: coarse) {
   .hero-prev,
   .hero-next {
     width: 44px;
@@ -868,7 +868,7 @@
     padding-bottom: max(24px, env(safe-area-inset-bottom));
   }
 }
-@media (max-width: 800px) {
+@media (max-width: 800px), (max-width: 1024px) and (pointer: coarse) {
   .home-product .btn,
   .catalog-product .btn,
   .home-recurrence-copy .btn {
@@ -928,7 +928,7 @@
     max-width: none;
   }
 }
-@media (max-width: 800px) {
+@media (max-width: 800px), (max-width: 1024px) and (pointer: coarse) {
   .subscription-config .subscription-discovery {
     padding: 18px 16px;
     margin-bottom: 18px;
@@ -1014,7 +1014,7 @@
     padding: 16px 12px;
   }
 }
-@media (min-width: 390px) and (max-width: 800px) {
+@media (min-width: 390px) and (max-width: 800px), (min-width: 390px) and (max-width: 1024px) and (pointer: coarse) {
   .subscription-config .product-controls:has(> label) {
     grid-template-columns: 128px minmax(0, 1fr);
   }

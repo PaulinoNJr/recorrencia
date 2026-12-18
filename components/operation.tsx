@@ -64,10 +64,11 @@ export function Operation() {
             key={s.id}
             href={"/operacao/assinaturas/" + s.id}
           >
-            <span>{state.customer ? `${state.customer.firstName} ${state.customer.lastName}` : "Cliente não identificado"}</span>
-            <span>#{s.id}<small className="ops-subscription-name">{s.name}</small></span>
-            <span>{s.status === "Cancelada" ? "—" : dateLabel(s.date)}</span>
+            <span><small className="ops-cell-label">Cliente</small>{state.customer ? `${state.customer.firstName} ${state.customer.lastName}` : "Cliente não identificado"}</span>
+            <span><small className="ops-cell-label">Compra recorrente</small>#{s.id}<small className="ops-subscription-name">{s.name}</small></span>
+            <span><small className="ops-cell-label">Próximo ciclo</small>{s.status === "Cancelada" ? "—" : dateLabel(s.date)}</span>
             <span>
+              <small className="ops-cell-label">Valor estimado</small>
               {money(
                 s.cycleDeliveries
                   ? cycleEstimate(
@@ -81,7 +82,7 @@ export function Operation() {
                   : total(s.items) + 9.9,
               )}
             </span>
-            <div><Badge status={s.status} />{s.paymentStatus === "Recusado" && <small className="ops-payment-warning">Pagamento recusado</small>}</div>
+            <div><small className="ops-cell-label">Status</small><Badge status={s.status} />{s.paymentStatus === "Recusado" && <small className="ops-payment-warning">Pagamento recusado</small>}</div>
           </Link>
         ))}
       </section>

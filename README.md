@@ -94,7 +94,7 @@ Os testes de gerenciamento usam explicitamente uma conta de demonstração em `t
 ## Alterar conteúdo e identidade
 
 - **Cores, medidas e responsividade:** tokens no início de `app/globals.css`. Tailwind é carregado pelo PostCSS; componentes reutilizáveis usam classes semânticas para concentrar os ajustes visuais.
-- **Mobile:** `app/mobile.css` é carregado após os estilos compartilhados. Controles de toque, formulários com fonte de 16 px, produtos, modais e linha do tempo se adaptam ao celular. `tests/mobile.spec.ts` verifica todas as telas em 320, 360, 390, 430 e 768 px, além do menu e dos modais na horizontal.
+- **Mobile:** `app/mobile.css`, `app/mobile-storefront.css` e os ajustes finais de `app/responsive.css` adaptam navegação, formulários, produtos, modais, relatórios e ações de toque. O modo móvel é mantido até 1024 px em dispositivos de toque, inclusive na horizontal; desktop com mouse preserva seus pontos de quebra. Campos usam fonte de 16 px, ações têm pelo menos 44 px e os avisos respeitam a barra inferior. O viewport considera áreas seguras de telas com recortes, mantendo o zoom disponível. A operação mostra rótulos em cards e a tabela de churn tem rolagem interna indicada. `tests/mobile.spec.ts` cobre 30 rotas em oito tamanhos, de 320 px a 1024 px, nos dois sentidos, além dos modais. `tests/mobile-navigation.spec.ts` verifica rotação, fechamento ao entrar no desktop e avisos sem sobrepor a navegação.
 - **Logo:** `public/logo.webp`, utilizado em `components/shell.tsx`.
 - **Página inicial:** `components/storefront.tsx`, `app/storefront.css` e `data/home-assets.json`; imagens oficiais salvas em `public/home/`.
 - **Produtos:** `data/products.ts`; imagens em `public/products/`.
@@ -121,6 +121,8 @@ npx playwright install chromium
 npm run build
 npm run test:e2e
 ```
+
+Para executar somente os testes móveis, use `npm run test:mobile`. Para validar o motor WebKit usado pelo Safari, instale `npx playwright install webkit` e execute `npm run test:mobile:webkit`; a configuração está em `playwright.webkit.config.ts`. É uma emulação de navegador, sem substituir a conferência em aparelhos físicos.
 
 Os testes exercitam criação, edição, persistência após reload, pausa/reativação, pulo, cancelamento, cartão fictício, substituição, histórico, rotas e ausência de overflow em desktop e iPhone. O servidor de produção é iniciado pelo Playwright quando necessário. Capturas de tela são gravadas em `test-results/` para revisão visual.
 

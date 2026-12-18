@@ -56,8 +56,8 @@ test("login retoma o fluxo e avança para entrega sem repetir identificação", 
   await expect(page.getByRole("heading", { name: "Identifique-se para continuar" })).toHaveCount(0);
   await expect(page.getByLabel("Sobrenome", { exact: true })).toHaveCount(0);
   await expect(page.getByLabel("Telefone", { exact: true })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Casa", exact: false })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Trabalho", exact: false })).toBeVisible();
+  await expect(page.locator(".choice-grid").getByRole("button", { name: /^Casa / })).toBeVisible();
+  await expect(page.locator(".choice-grid").getByRole("button", { name: /^Trabalho / })).toBeVisible();
   await page.getByRole("button", { name: "Continuar para pagamento" }).click();
   await page.getByRole("button", { name: "Adicionar cartão fictício" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Adicionar cartão", exact: true }).click();

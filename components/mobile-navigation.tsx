@@ -36,9 +36,9 @@ export function MobileNavigation({
     const previousOverflow = document.body.style.overflow;
     dialogRef.current?.showModal();
     document.body.style.overflow = "hidden";
-    const media = window.matchMedia("(min-width: 801px)");
+    const media = window.matchMedia("(max-width: 800px), (max-width: 1024px) and (pointer: coarse)");
     const closeOnDesktop = () => {
-      if (media.matches) onChange(null);
+      if (!media.matches) onChange(null);
     };
     media.addEventListener("change", closeOnDesktop);
     return () => {

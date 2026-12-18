@@ -193,7 +193,7 @@ export function SubscriptionList() {
               </div>
               {nextDelivery(s.id, cycle.frequency)?.consolidationId && <p className="consolidation-shared-note">{nextDelivery(s.id, cycle.frequency)?.sharedFreight ? "Entrega reunida · inclui parcela do frete compartilhado." : "Entrega ajustada · frete recalculado."}</p>}
               {s.status === "Ativa" && <UpcomingDeliveries cycles={[cycle]} from={saoPauloToday()} datesByFrequency={deliveryDates(planned, s.id)} />}
-              {s.status === "Ativa" && nextDelivery(s.id, cycle.frequency) && <Link className="text-action pre-delivery-card-link" href={deliveryReviewHref(nextDelivery(s.id, cycle.frequency)!)}>Revisar próxima entrega</Link>}
+              {s.status === "Ativa" && nextDelivery(s.id, cycle.frequency) && <Link prefetch={false} className="text-action pre-delivery-card-link" href={deliveryReviewHref(nextDelivery(s.id, cycle.frequency)!)}>Revisar próxima entrega</Link>}
               {s.status !== "Ativa" && <Link className="btn secondary subscription-reactivate-link" href={"/minhas-assinaturas/" + s.id + "#acoes-assinatura"}><Repeat2 size={17} /> Reativar</Link>}
               <Link className="card-link" href={"/minhas-assinaturas/" + s.id}>
                 Ver detalhes <ArrowRight size={17} />
@@ -330,7 +330,7 @@ export function SubscriptionDetail({
         action={<Badge status={s.status} />}
       />
       <nav className="subscription-primary-actions" id="acoes-assinatura" aria-label="Ações principais da assinatura">
-        {!locked && <Link className={"btn " + (s.status === "Ativa" ? "primary" : "secondary")} href={"/minhas-assinaturas/" + id + "/editar" + cycleQuery}><Pencil size={18} /> Editar</Link>}
+        {!locked && <Link prefetch={false} className={"btn " + (s.status === "Ativa" ? "primary" : "secondary")} href={"/minhas-assinaturas/" + id + "/editar" + cycleQuery}><Pencil size={18} /> Editar</Link>}
         {!locked && <button className="btn secondary" type="button" aria-label="Pular próxima entrega" disabled={s.status !== "Ativa"} onClick={() => setAction("skip")}><SkipForward size={18} /> Pular próxima</button>}
         {s.status === "Ativa" ? <button className="btn secondary" type="button" aria-label="Pausar compra recorrente" onClick={() => setAction("pause")}><Pause size={18} /> Pausar</button> : <button className="btn primary" type="button" aria-label="Reativar compra recorrente" onClick={reactivate}><Repeat2 size={18} /> Reativar</button>}
         {!locked && <button className="btn secondary subscription-cancel-primary" type="button" aria-label="Cancelar compra recorrente" onClick={() => { setReason("not-informed"); setCancellationComment(""); setAction("cancel"); }}><XCircle size={18} /> Cancelar</button>}
@@ -402,7 +402,7 @@ export function SubscriptionDetail({
             Itens na compra recorrente<strong>{s.items.length} produtos</strong>
           </span>
         </div>
-        <Link href={"/minhas-assinaturas/" + id + "/historico"}>
+        <Link prefetch={false} href={"/minhas-assinaturas/" + id + "/historico"}>
           <History size={18} />
           Ver histórico
           <ChevronRight size={15} />
@@ -434,7 +434,7 @@ export function SubscriptionDetail({
             )}
             {nextDelivery?.consolidationId && <p className="consolidation-shared-note">{nextDelivery.sharedFreight ? "Entrega reunida" : "Entrega ajustada"} em {dateLabel(actualDate)} · {nextDelivery.period}. {nextDelivery.sharedFreight ? "O valor inclui sua parcela do frete compartilhado." : "O frete foi recalculado para esta recorrência."}</p>}
             {s.status === "Ativa" && <UpcomingDeliveries cycles={groupedCycles} from={saoPauloToday()} datesByFrequency={deliveryDates(planned, id)} />}
-            {nextDelivery && <Link className="btn secondary pre-delivery-card-link" href={deliveryReviewHref(nextDelivery)}>Abrir central pré-entrega</Link>}
+            {nextDelivery && <Link prefetch={false} className="btn secondary pre-delivery-card-link" href={deliveryReviewHref(nextDelivery)}>Abrir central pré-entrega</Link>}
             {s.status === "Ativa" && <><div className="cycle-steps">
               {[
                 [Check, "Revisão dos produtos", -5],
@@ -501,7 +501,7 @@ export function SubscriptionDetail({
             <div className="section-title">
               <h2>Produtos da compra recorrente</h2>
               {!locked && (
-                <Link href={"/minhas-assinaturas/" + id + "/editar" + cycleQuery}>
+                <Link prefetch={false} href={"/minhas-assinaturas/" + id + "/editar" + cycleQuery}>
                   Editar produtos
                 </Link>
               )}
@@ -592,7 +592,7 @@ export function SubscriptionDetail({
           <SubscriptionRename subscription={s} />
           {!locked && (
             <>
-              <Link href={"/minhas-assinaturas/" + id + "/editar" + cycleQuery}>
+              <Link prefetch={false} href={"/minhas-assinaturas/" + id + "/editar" + cycleQuery}>
                 <Repeat2 size={18} />
                 Alterar frequência
                 <ChevronRight size={15} />

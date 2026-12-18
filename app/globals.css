@@ -1687,7 +1687,7 @@ hr {
   padding-bottom: 70px;
 }
 .narrow {
-  max-width: 950px;
+  max-width: 1024px;
 }
 .history-timeline > button {
   display: flex;
@@ -1924,7 +1924,7 @@ hr {
     grid-template-columns: repeat(3, 1fr);
   }
 }
-@media (max-width: 800px) {
+@media (max-width: 800px), (max-width: 1024px) and (pointer: coarse) {
   .content-grid {
     grid-template-columns: 1fr;
   }
@@ -2709,7 +2709,7 @@ hr {
   }
 }
 
-@media (min-width: 801px) {
+@media (min-width: 801px) and (pointer: fine), (min-width: 1025px) {
   .subscription-config .subscription-product {
     display: grid;
     grid-template-columns: 20px 58px minmax(0, 1fr) auto;
@@ -2846,7 +2846,7 @@ hr {
 .pre-delivery-recommendation-options .btn { width: 100%; min-height: 44px; white-space: normal; }
 .pre-delivery-recommendation-options p { font-size: 12px; line-height: 1.6; margin-top: 8px; overflow-wrap: anywhere; color: var(--text-secondary); }
 .pre-delivery-card-link { display: inline-flex; align-items: center; min-height: 44px; margin: 10px 0; }
-@media (max-width: 800px) {
+@media (max-width: 800px), (max-width: 1024px) and (pointer: coarse) {
   .pre-delivery-grid { grid-template-columns: minmax(0, 1fr); }
   .pre-delivery-summary { position: static; }
   .pre-delivery-notice { grid-template-columns: 24px minmax(0, 1fr); }

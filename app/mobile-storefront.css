@@ -5,7 +5,7 @@
 .mobile-footer-links {
   display: none;
 }
-@media (max-width: 800px) {
+@media (max-width: 800px), (max-width: 1024px) and (pointer: coarse) {
   .mobile-footer-links {
     display: block;
     background: #fafafa;

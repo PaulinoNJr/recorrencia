@@ -1,4 +1,4 @@
-﻿.official-checkout {
+.official-checkout {
   background: #fff;
   color: #141414;
   min-height: 100vh;
@@ -630,7 +630,7 @@
 }
 .monthly-schedule > p { margin: 0; width: 100%; color: inherit; }
 .monthly-schedule strong { font-weight: 700; }
-@media (max-width: 800px) {
+@media (max-width: 800px), (max-width: 1024px) and (pointer: coarse) {
   .delivery-first-row { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .delivery-cycle-schedule { min-height: 72px; margin: 0; padding: 16px; font-size: 14px; }
 }
@@ -652,7 +652,7 @@
   .subscription-delivery .period { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 10px 12px; }
   .subscription-delivery .period strong { margin: 0; }
 }
-@media (max-width: 800px) {
+@media (max-width: 800px), (max-width: 1024px) and (pointer: coarse) {
   .subscription-review .content-grid > *,
   .subscription-review .review-grid > * { min-width: 0; }
   .subscription-review .review-grid { grid-template-columns: 1fr; gap: 12px; }
@@ -819,7 +819,7 @@
     grid-row: 1 / span 2;
   }
 }
-@media (max-width: 800px) {
+@media (max-width: 800px), (max-width: 1024px) and (pointer: coarse) {
   .checkout-header-inner {
     flex-wrap: wrap;
     padding-top: 18px;
@@ -999,7 +999,7 @@
 .subscription-config-products > .product-editor:empty {
   display: none;
 }
-@media (max-width: 800px) {
+@media (max-width: 800px), (max-width: 1024px) and (pointer: coarse) {
   .subscription-config-products {
     gap: 16px;
   }
@@ -1093,7 +1093,7 @@
 .subscription-state-summaries > .summary {
   border-top: 3px solid var(--brand-primary);
 }
-@media (max-width: 800px) {
+@media (max-width: 800px), (max-width: 1024px) and (pointer: coarse) {
   .subscription-state-summaries { position: static; gap: 24px; }
   .purchase-today { padding: 20px; }
 }

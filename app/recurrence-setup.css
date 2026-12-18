@@ -42,7 +42,7 @@
 .subscription-checkout .purchase-today { background: #f9faf9; border: 1px solid #dfe4df; box-shadow: none; }
 .subscription-checkout .purchase-today h2 { font-size: 16px; color: #536256; }
 .subscription-checkout .purchase-today .purchase-state-label { color: #6a756c; }
-@media (max-width: 800px) {
+@media (max-width: 800px), (max-width: 1024px) and (pointer: coarse) {
   .subscription-checkout .checkout-header-inner { gap: 16px; }
   .subscription-checkout .checkout-secure { font-size: 11px; padding: 8px 10px; }
   .subscription-checkout .checkout-progress { gap: 8px; }

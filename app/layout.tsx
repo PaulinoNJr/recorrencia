@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./storefront.css";
 import { StoreProvider } from "@/components/store";
@@ -10,6 +10,8 @@ import "./finance.css";
 import "./subscription-name.css";
 import "./retention.css";
 import "./recurrence-setup.css";
+import "./responsive.css";
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
 export const metadata: Metadata = {
   title: "Covabra | Compras que acompanham sua rotina",
   description:
